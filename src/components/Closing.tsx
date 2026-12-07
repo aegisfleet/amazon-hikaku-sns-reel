@@ -8,11 +8,19 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, SITE_NAME, WHITE} from '../theme';
-import {DisclaimerNote, RadialSunburst, SparkleCluster} from './Motion';
+import {
+  ConfettiBurst,
+  DisclaimerNote,
+  KineticWatermark,
+  RadialSunburst,
+  SparkleCluster,
+  TapRipple,
+} from './Motion';
 
 /**
- * Closing: Energetic Pochi point pose + rotating sunburst + symmetrical CTA card
- * with bouncing arrow to drive profile link clicks.
+ * Closing: Energetic Pochi point pose + rotating sunburst + confetti +
+ * symmetrically centered CTA card with TapRipple and bouncing arrow
+ * to drive profile link clicks.
  */
 export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   text,
@@ -39,6 +47,7 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   const pochiY = interpolate(pop, [0, 1], [64, 0]);
   const pochiHop = isStill ? 0 : -Math.abs(Math.sin(frame / 7)) * 12;
   const arrowBounce = isStill ? 0 : Math.abs(Math.sin(frame / 5)) * 10;
+  const cardTiltX = isStill ? 0 : interpolate(frame, [4, 18], [16, 0], clamp);
 
   // Fit cleanly inside symmetrical 832px text area (960 - 64*2).
   const lines = text.match(/[^。]+。?/g)?.filter(Boolean) ?? [text];
@@ -52,7 +61,11 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   return (
     <div style={{position: 'absolute', inset: 0, opacity}}>
       {!isStill ? (
-        <RadialSunburst cx={540} cy={670} radius={620} color={WHITE} opacity={0.32} rays={18} speed={0.7} />
+        <>
+          <KineticWatermark label="DETAIL" opacity={0.075} />
+          <RadialSunburst cx={540} cy={670} radius={620} color={WHITE} opacity={0.32} rays={18} speed={0.7} />
+          <ConfettiBurst cx={540} cy={620} startFrame={6} count={28} spread={480} zIndex={0} />
+        </>
       ) : null}
 
       <div
@@ -95,7 +108,7 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
           boxShadow: '0 14px 32px rgba(23,43,74,0.32)',
           boxSizing: 'border-box',
           textAlign: 'center',
-          transform: `translateY(${isStill ? 0 : interpolate(frame, [4, 16], [36, 0], clamp)}px)`,
+          transform: `perspective(1200px) rotateX(${cardTiltX}deg) translateY(${isStill ? 0 : interpolate(frame, [4, 16], [36, 0], clamp)}px)`,
           opacity: isStill ? 1 : interpolate(frame, [4, 14], [0, 1], clamp),
         }}
       >
@@ -132,28 +145,42 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
             width: `${isStill ? 66 : interpolate(frame, [18, 36], [0, 66], clamp)}%`,
           }}
         />
+        {/* Centered CTA pill with TapRipple cue */}
         <div
           style={{
-            color: GOLD,
-            fontFamily: FONT_FAMILY,
-            fontWeight: 800,
-            fontSize: 36,
-            marginTop: 16,
+            marginTop: 20,
             display: 'flex',
-            alignItems: 'center',
             justifyContent: 'center',
-            gap: 12,
           }}
         >
-          <span>{SITE_NAME}</span>
-          <span
+          <div
             style={{
-              display: 'inline-block',
-              transform: `translateX(${arrowBounce}px)`,
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 12,
+              backgroundColor: 'rgba(255,211,77,0.14)',
+              border: `3px solid ${GOLD}`,
+              borderRadius: 999,
+              padding: '12px 34px',
+              color: GOLD,
+              fontFamily: FONT_FAMILY,
+              fontWeight: 800,
+              fontSize: 34,
             }}
           >
-            ▶
-          </span>
+            {!isStill ? <TapRipple color={GOLD} /> : null}
+            <span>{SITE_NAME}</span>
+            <span
+              style={{
+                display: 'inline-block',
+                transform: `translateX(${arrowBounce}px)`,
+              }}
+            >
+              ▶
+            </span>
+          </div>
         </div>
       </div>
 

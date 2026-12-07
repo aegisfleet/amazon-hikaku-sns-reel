@@ -10,7 +10,7 @@ import {
 } from 'remotion';
 import {ProductProps} from '../types';
 import {FONT_FAMILY, GOLD, NAVY, RED, WHITE} from '../theme';
-import {DisclaimerNote} from './Motion';
+import {AudioWaveBars, DisclaimerNote, KineticWatermark} from './Motion';
 
 const splitChunks = (text: string): string[] => {
   const parts = text.match(/[^、・。]+[、・。]?/g) ?? [text];
@@ -55,9 +55,15 @@ export const CautionScene: React.FC<{
     : spring({
         frame,
         fps,
-        config: {damping: 16, stiffness: 190, mass: 0.75},
+        config: {damping: 14, stiffness: 200, mass: 0.72},
         durationInFrames: 16,
       });
+
+  const badgeShake =
+    !isStill && frame >= 4 && frame < 16
+      ? Math.sin((frame - 4) * 2.6) * 4 * (1 - (frame - 4) / 12)
+      : 0;
+  const cardTiltX = isStill ? 0 : interpolate(pop, [0, 1], [14, 0]);
 
   const chunks = splitChunks(caution);
   const safeSpan = Math.max(chunks.length * 14, narrationFrames);
@@ -68,6 +74,7 @@ export const CautionScene: React.FC<{
     [0, 1],
     clamp,
   );
+  const isSpeaking = !isStill && narrationProgress > 0 && narrationProgress < 1;
 
   const em = [...caution].reduce(
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
@@ -77,6 +84,8 @@ export const CautionScene: React.FC<{
 
   return (
     <div style={{position: 'absolute', inset: 0, fontFamily: FONT_FAMILY}}>
+      {!isStill ? <KineticWatermark label="CHECK POINT" opacity={0.075} /> : null}
+
       {/* Compact product context header (keeps context without clutter) */}
       <div
         style={{
@@ -128,7 +137,7 @@ export const CautionScene: React.FC<{
         </div>
       </div>
 
-      {/* Section pill: ただし注意点 */}
+      {/* Section pill: ただし注意点 (with entrance micro-shake) */}
       <div
         style={{
           position: 'absolute',
@@ -137,7 +146,7 @@ export const CautionScene: React.FC<{
           width: 1080,
           display: 'flex',
           justifyContent: 'center',
-          transform: `scale(${interpolate(pop, [0, 1], [0.85, 1])})`,
+          transform: `translateX(${badgeShake}px) scale(${interpolate(pop, [0, 1], [0.85, 1])})`,
         }}
       >
         <div
@@ -150,9 +159,13 @@ export const CautionScene: React.FC<{
             borderRadius: 999,
             border: `4px solid ${WHITE}`,
             boxShadow: '0 10px 24px rgba(232,49,60,0.34)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
           }}
         >
-          ⚠ ただし注意点も
+          <span>⚠ ただし注意点も</span>
+          <AudioWaveBars active={isSpeaking} color={GOLD} height={24} />
         </div>
       </div>
 
@@ -183,7 +196,7 @@ export const CautionScene: React.FC<{
 
       <DisclaimerNote top={1004} />
 
-      {/* Honest caveat card (symmetrical, centered text, narration-synced highlight) */}
+      {/* Honest caveat card (symmetrical, hazard top accent bar, 3D perspective entrance) */}
       <div
         style={{
           position: 'absolute',
@@ -193,14 +206,26 @@ export const CautionScene: React.FC<{
           backgroundColor: NAVY,
           borderRadius: 32,
           border: `5px solid ${RED}`,
-          padding: '32px 64px 40px',
+          padding: '40px 64px 40px',
           boxSizing: 'border-box',
           boxShadow: '0 14px 32px rgba(23,43,74,0.32)',
           overflow: 'hidden',
           textAlign: 'center',
-          transform: `translateY(${interpolate(pop, [0, 1], [32, 0])}px)`,
+          transform: `perspective(1200px) rotateX(${cardTiltX}deg) translateY(${interpolate(pop, [0, 1], [32, 0])}px)`,
         }}
       >
+        {/* Red/Gold hazard accent stripe along top edge */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 12,
+            backgroundImage: `repeating-linear-gradient(-45deg, ${RED}, ${RED} 14px, ${GOLD} 14px, ${GOLD} 28px)`,
+          }}
+        />
+
         <div
           style={{
             color: WHITE,
@@ -263,7 +288,7 @@ export const CautionScene: React.FC<{
         style={{
           position: 'absolute',
           left: 0,
-          top: 1364,
+          top: 1372,
           width: 1080,
           textAlign: 'center',
           color: NAVY,

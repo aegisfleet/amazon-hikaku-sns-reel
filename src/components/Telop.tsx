@@ -7,6 +7,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, WHITE} from '../theme';
+import {AudioWaveBars} from './Motion';
 
 /** Split the reason into phrase chunks for sequential highlight. */
 const splitChunks = (text: string): string[] => {
@@ -25,7 +26,8 @@ const splitChunks = (text: string): string[] => {
  * - Symmetrical padding keeps typography visually clean and centered within
  *   the card rhythm without awkward lopsided spacing.
  * - Full reason text becomes 100% crisp white within ~0.6s; only the gold
- *   highlight, underline, and slim bottom progress bar track `narrationFrames`.
+ *   highlight, underline, audio equalizer bars, and slim bottom progress bar
+ *   track `narrationFrames`.
  */
 export const Telop: React.FC<{
   text: string;
@@ -90,6 +92,7 @@ export const Telop: React.FC<{
     [0, 1],
     clamp,
   );
+  const isSpeaking = !isStill && narrationProgress > 0 && narrationProgress < 1;
 
   return (
     <div
@@ -130,9 +133,13 @@ export const Telop: React.FC<{
             fontSize: 28,
             lineHeight: 1,
             marginBottom: 10,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
           }}
         >
-          ✓ 高得点の理由
+          <span>✓ 高得点の理由</span>
+          <AudioWaveBars active={isSpeaking} color={GOLD} height={22} />
         </div>
         <div
           style={{

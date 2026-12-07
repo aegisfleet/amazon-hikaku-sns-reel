@@ -18,7 +18,7 @@ import {
   SITE_NAME,
   WHITE,
 } from '../theme';
-import {RadialSunburst, SparkleCluster} from './Motion';
+import {ConfettiBurst, RadialSunburst, SparkleCluster} from './Motion';
 import {PochiBadge} from './PochiBadge';
 import {Starburst} from './Starburst';
 
@@ -64,14 +64,65 @@ const CornerMark: React.FC<{
   </>
 );
 
+/** Animated circular SVG score meter gauge around the Starburst. */
+const ScoreMeterRing: React.FC<{
+  cx: number;
+  cy: number;
+  score: number;
+  progress: number;
+}> = ({cx, cy, score, progress}) => {
+  const r = 128;
+  const size = (r + 14) * 2;
+  const half = size / 2;
+  const circ = 2 * Math.PI * r;
+  const clampedScore = Math.max(0, Math.min(100, score));
+  const fillRatio = (clampedScore / 100) * progress;
+  const dashOffset = circ * (1 - fillRatio);
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      style={{
+        position: 'absolute',
+        left: cx - half,
+        top: cy - half,
+        pointerEvents: 'none',
+        zIndex: 4,
+      }}
+    >
+      <circle
+        cx={half}
+        cy={half}
+        r={r}
+        fill="none"
+        stroke="rgba(23,43,74,0.16)"
+        strokeWidth={11}
+      />
+      <circle
+        cx={half}
+        cy={half}
+        r={r}
+        fill="none"
+        stroke={GOLD}
+        strokeWidth={11}
+        strokeLinecap="round"
+        strokeDasharray={circ}
+        strokeDashoffset={dashOffset}
+        transform={`rotate(-90 ${half} ${half})`}
+      />
+    </svg>
+  );
+};
+
 /**
  * B-design cover card in its native 1080x1350 coordinate space.
- * High-energy showcase tuned for purchase desire & engagement:
+ * Pro motion-graphics showcase:
  *  - Frame 0: Full opacity, real score, product illustration, name, and price readable.
- *  - 0..0.6s: Real score starburst drops in big (1.55x -> 1x) with impact ring & sparkles;
- *    illustration snaps from blur(8px) + 1.32x punch zoom into sharp focus.
- *  - Inside frame: subtle rotating radial sunburst behind the product.
- *  - Price band: gold border, bouncy number pop, and dual shimmer + sparkles.
+ *  - 3D product tilt + reactive drop-shadow + rotating showcase sunburst.
+ *  - Animated SVG ScoreMeterRing + Starburst landing + ConfettiBurst + SparkleCluster.
+ *  - Gold-bordered PRICE band with bouncy scale pop & dual shimmer sweep.
  */
 export const CoverCard: React.FC<{
   product: ProductProps;
@@ -106,7 +157,7 @@ export const CoverCard: React.FC<{
           durationInFrames: 18,
         });
 
-  // 1. ぼかし→ピント + 一瞬ズームイン (1.32x -> 0.97x -> 1.0x) + continuous Ken Burns
+  // 1. ぼかし→ピント + 一瞬ズームイン + continuous Ken Burns + subtle 3D Y-tilt
   const illBlur = isStill ? 0 : interpolate(frame, [0, 12], [8, 0], clamp);
   const illPunch = isStill
     ? 1
@@ -115,6 +166,7 @@ export const CoverCard: React.FC<{
   const illDynamicScale = isStill
     ? 1
     : interpolate(zoom, [0, 1], [1.0, 1.1]) * illPunch;
+  const illRotateY = isStill ? 0 : Math.sin(frame / 18) * 4.5;
 
   // AF CornerMark snap-in + gold flash
   const cornerSpread = isStill
@@ -124,7 +176,7 @@ export const CoverCard: React.FC<{
     ? NAVY
     : interpolateColors(frame, [8, 12, 19], [NAVY, GOLD, NAVY]);
 
-  // 2. Real score from frame 0: big impact landing + gentle lively wobble
+  // 2. Real score from frame 0: big impact landing + ScoreMeterRing sweep
   const starSettle = isStill
     ? 1
     : spring({
@@ -133,6 +185,9 @@ export const CoverCard: React.FC<{
         config: {damping: 11, stiffness: 200, mass: 0.72},
         durationInFrames: 18,
       });
+  const meterProgress = isStill
+    ? 1
+    : interpolate(frame, [2, 26], [0, 1], clamp);
   const starWobble = isStill ? 0 : Math.sin(frame / 10) * 3;
   const starScale = isStill
     ? 1
@@ -246,7 +301,7 @@ export const CoverCard: React.FC<{
           boxSizing: 'border-box',
         }}
       />
-      {/* Illustration frame with subtle rotating showcase sunburst */}
+      {/* Illustration frame with rotating showcase sunburst + 3D product tilt */}
       <div
         style={{
           position: 'absolute',
@@ -281,8 +336,8 @@ export const CoverCard: React.FC<{
             maxWidth: 800,
             maxHeight: 470,
             objectFit: 'contain',
-            filter: `blur(${illBlur}px)`,
-            transform: `translateX(${illPanX}px) scale(${illDynamicScale})`,
+            filter: `blur(${illBlur}px) drop-shadow(${(-illRotateY * 2.4).toFixed(1)}px 16px 20px rgba(23,43,74,0.22))`,
+            transform: `perspective(1000px) rotateY(${illRotateY}deg) translateX(${illPanX}px) scale(${illDynamicScale})`,
             zIndex: 2,
           }}
         />
@@ -292,7 +347,8 @@ export const CoverCard: React.FC<{
       <CornerMark x={120 - cornerSpread} y={736 + cornerSpread} sx={1} sy={-1} color={cornerColor} />
       <CornerMark x={960 + cornerSpread} y={736 + cornerSpread} sx={-1} sy={-1} color={cornerColor} />
 
-      {/* Impact ring & sparkles on score settle */}
+      {/* ScoreMeterRing + impact ring + confetti + sparkles */}
+      <ScoreMeterRing cx={940} cy={298} score={product.score} progress={meterProgress} />
       {ringOpacity > 0 ? (
         <div
           style={{
@@ -311,7 +367,10 @@ export const CoverCard: React.FC<{
         />
       ) : null}
       {!isStill ? (
-        <SparkleCluster cx={940} cy={298} spread={150} startFrame={6} color={GOLD} />
+        <>
+          <ConfettiBurst cx={940} cy={298} startFrame={6} count={20} spread={220} zIndex={3} />
+          <SparkleCluster cx={940} cy={298} spread={150} startFrame={6} color={GOLD} />
+        </>
       ) : null}
 
       {/* Score starburst */}

@@ -39,6 +39,271 @@ export const AnimatedStripeBackground: React.FC<{
 };
 
 /**
+ * Subtle diagonal scrolling typographic watermark layered behind cards
+ * to add motion-graphics depth without hurting foreground legibility.
+ */
+export const KineticWatermark: React.FC<{
+  label?: string;
+  opacity?: number;
+}> = ({label = 'BEST PICK', opacity = 0.085}) => {
+  const frame = useCurrentFrame();
+  const text = `CHECK!  ★  ${label}  ★  AMAZON HIKAKU  ★  `;
+  const repeated = `${text}${text}${text}`;
+  const rows = [
+    {top: 260, dir: 1, speed: 1.35},
+    {top: 690, dir: -1, speed: 1.15},
+    {top: 1120, dir: 1, speed: 1.45},
+    {top: 1510, dir: -1, speed: 1.2},
+  ];
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        zIndex: 0,
+      }}
+    >
+      {rows.map((r, i) => {
+        const shift = ((frame * r.speed) % 680) * r.dir;
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: -520,
+              top: r.top,
+              width: 2400,
+              color: NAVY,
+              opacity,
+              fontFamily: FONT_FAMILY,
+              fontWeight: 900,
+              fontSize: 82,
+              letterSpacing: 6,
+              whiteSpace: 'nowrap',
+              transform: `rotate(-11deg) translateX(${shift}px)`,
+            }}
+          >
+            {repeated}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+/**
+ * Damped micro-camera shake triggered at specific impact frames
+ * (e.g., score landing, conclusion drop, Rank 1 reveal).
+ */
+export const CameraShake: React.FC<{
+  triggers: number[];
+  intensity?: number;
+  children: React.ReactNode;
+}> = ({triggers, intensity = 1, children}) => {
+  const frame = useCurrentFrame();
+  let dx = 0;
+  let dy = 0;
+  let rot = 0;
+  for (const t of triggers) {
+    const rel = frame - t;
+    if (rel >= 0 && rel < 10) {
+      const decay = Math.pow(1 - rel / 10, 1.8) * intensity;
+      dx += Math.sin(rel * 2.9) * 8 * decay;
+      dy += Math.cos(rel * 3.7) * 6 * decay;
+      rot += Math.sin(rel * 2.3) * 0.45 * decay;
+    }
+  }
+  return (
+    <AbsoluteFill
+      style={{
+        transform:
+          dx !== 0 || dy !== 0 || rot !== 0
+            ? `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) rotate(${rot.toFixed(2)}deg)`
+            : undefined,
+      }}
+    >
+      {children}
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Crisp 5-frame white strobe impact flash at major transitions / drops.
+ */
+export const ImpactFlash: React.FC<{triggers: number[]}> = ({triggers}) => {
+  const frame = useCurrentFrame();
+  let opacity = 0;
+  for (const t of triggers) {
+    const rel = frame - t;
+    if (rel >= 0 && rel < 6) {
+      opacity = Math.max(
+        opacity,
+        interpolate(rel, [0, 1, 5], [0.52, 0.42, 0], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        }),
+      );
+    }
+  }
+  if (opacity <= 0.01) return null;
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: WHITE,
+        opacity,
+        pointerEvents: 'none',
+        zIndex: 25,
+      }}
+    />
+  );
+};
+
+const CONFETTI_COLORS = [GOLD, RED, WHITE, '#38BDF8', '#34D399'];
+
+/**
+ * Deterministic parabolic + 3D-spinning confetti burst around focal reveals.
+ */
+export const ConfettiBurst: React.FC<{
+  cx: number;
+  cy: number;
+  startFrame?: number;
+  count?: number;
+  spread?: number;
+  zIndex?: number;
+}> = ({cx, cy, startFrame = 6, count = 24, spread = 240, zIndex = 9}) => {
+  const frame = useCurrentFrame();
+  const rel = frame - startFrame;
+  if (rel < 0 || rel > 44) return null;
+
+  const t = rel / 44;
+  return (
+    <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', zIndex}}>
+      {Array.from({length: count}, (_, i) => {
+        const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.14;
+        const speed = spread * (0.65 + ((i * 37) % 10) * 0.06);
+        const vx = Math.cos(angle) * speed;
+        const vy = Math.sin(angle) * speed - 75;
+        const x = cx + vx * t;
+        const y = cy + vy * t + 210 * t * t;
+        const rx = rel * (11 + (i % 4) * 5);
+        const ry = rel * (14 + (i % 3) * 6);
+        const rz = (i * 41 + rel * (i % 2 === 0 ? 8 : -8)) % 360;
+        const opacity = interpolate(t, [0, 0.12, 0.72, 1], [0, 1, 1, 0], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const w = i % 3 === 0 ? 18 : 14;
+        const h = i % 2 === 0 ? 10 : 14;
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: x - w / 2,
+              top: y - h / 2,
+              width: w,
+              height: h,
+              borderRadius: i % 4 === 0 ? '50%' : 3,
+              backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+              opacity,
+              boxShadow: '0 2px 5px rgba(23,43,74,0.22)',
+              transform: `perspective(400px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+/**
+ * 5-bar mini audio visualizer synced to active narration segments.
+ */
+export const AudioWaveBars: React.FC<{
+  active?: boolean;
+  color?: string;
+  height?: number;
+}> = ({active = true, color = GOLD, height = 24}) => {
+  const frame = useCurrentFrame();
+  const phases = [0, 1.3, 2.5, 0.7, 1.9];
+  return (
+    <div
+      style={{
+        display: 'inline-flex',
+        alignItems: 'flex-end',
+        gap: 4,
+        height,
+      }}
+    >
+      {phases.map((phase, i) => {
+        const level = active
+          ? 0.25 + 0.75 * Math.abs(Math.sin(frame * 0.34 + phase))
+          : 0.25;
+        return (
+          <div
+            key={i}
+            style={{
+              width: 5,
+              height: Math.max(5, Math.round(height * level)),
+              borderRadius: 3,
+              backgroundColor: color,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+/**
+ * Expanding concentric ripple ring cueing viewers to tap/click the CTA.
+ */
+export const TapRipple: React.FC<{
+  color?: string;
+  cycle?: number;
+}> = ({color = GOLD, cycle = 46}) => {
+  const frame = useCurrentFrame();
+  const rings = [0, Math.floor(cycle / 2)];
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+      }}
+    >
+      {rings.map((offset, i) => {
+        const p = ((frame + offset) % cycle) / cycle;
+        const scaleX = interpolate(p, [0, 1], [0.92, 1.22]);
+        const scaleY = interpolate(p, [0, 1], [0.92, 1.55]);
+        const opacity = interpolate(p, [0, 0.15, 1], [0, 0.65, 0], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 999,
+              border: `4px solid ${color}`,
+              opacity,
+              transform: `scale(${scaleX}, ${scaleY})`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+/**
  * Dynamic twin-beam diagonal shine sweep every 3.4s.
  */
 export const ShineSweep: React.FC = () => {

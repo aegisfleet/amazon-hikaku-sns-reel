@@ -16,8 +16,11 @@ import {CoverCard, useZoomProgress} from './components/CoverCard';
 import {HookScene} from './components/HookScene';
 import {
   AnimatedStripeBackground,
+  CameraShake,
   CutInWipe,
   DisclaimerNote,
+  ImpactFlash,
+  KineticWatermark,
   ProgressSteps,
   ShineSweep,
 } from './components/Motion';
@@ -100,6 +103,7 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
   });
   return (
     <AbsoluteFill>
+      <KineticWatermark label={`${props.score}PT`} opacity={0.075} />
       <div
         style={{
           position: 'absolute',
@@ -126,11 +130,12 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
 };
 
 /**
- * Daily reel (up to 4 acts) with punchy hooks, cut-in wipes, and synced SE:
- *   1. Hook (optional): 問いかけズーム + ぼかし→ピント + 数字ドン出し
- *   2. Conclusion & Reason: B-design product showcase + price sparkle
- *   3. Honest Caveat (optional): 画面割り込み「ちょっと待って！」+ caveat
- *   4. Specific CTA: symmetrical centered closing directing to site comparison
+ * Daily reel (up to 4 acts) with pro motion graphics, BGM silence drop,
+ * camera shake, impact flash, cut-in wipes, and synced SE:
+ *   1. Hook (optional): 問いかけズーム + キネティック強調 + ぼかし→ピント + 数字ドン出し
+ *   2. Conclusion & Reason: 一瞬無音→ドン + 3D product showcase + ScoreMeterRing + Confetti
+ *   3. Honest Caveat (optional): 画面割り込み「ちょっと待って！」+ hazard caveat card
+ *   4. Specific CTA: symmetrical centered closing + TapRipple directing to site comparison
  */
 export const DailyReel: React.FC<DailyReelProps> = (props) => {
   useLoadFonts();
@@ -169,46 +174,57 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
   }
   wipes.push({at: closingFrom});
 
+  const bgmBreaks = resolved.hasHook && mainFrom > 16 ? [mainFrom] : [];
+  const shakeTriggers = [
+    ...(resolved.hasHook ? [hookFrom + 8] : []),
+    mainFrom + 6,
+    ...(resolved.hasCaution ? [cautionFrom + 4] : []),
+  ];
+  const flashTriggers = resolved.hasHook ? [mainFrom] : [];
+
   return (
     <AnimatedStripeBackground>
-      {resolved.hasHook && timing.hookFrames > 0 ? (
-        <Sequence from={hookFrom} durationInFrames={timing.hookFrames}>
-          <HookScene
-            category={props.category}
-            hook={props.hook!}
-            illustration={props.illustration}
-            score={props.score}
-            frames={timing.hookFrames}
-          />
+      <CameraShake triggers={shakeTriggers}>
+        {resolved.hasHook && timing.hookFrames > 0 ? (
+          <Sequence from={hookFrom} durationInFrames={timing.hookFrames}>
+            <HookScene
+              category={props.category}
+              hook={props.hook!}
+              illustration={props.illustration}
+              score={props.score}
+              frames={timing.hookFrames}
+            />
+          </Sequence>
+        ) : null}
+
+        <Sequence from={mainFrom} durationInFrames={timing.mainFrames}>
+          <MainSegment props={props} timing={timing} />
         </Sequence>
-      ) : null}
 
-      <Sequence from={mainFrom} durationInFrames={timing.mainFrames}>
-        <MainSegment props={props} timing={timing} />
-      </Sequence>
+        {resolved.hasCaution && timing.cautionFrames > 0 ? (
+          <Sequence from={cautionFrom} durationInFrames={timing.cautionFrames}>
+            <CautionScene
+              product={props}
+              caution={props.caution!}
+              appearAt={timing.cautionNarrationOffset}
+              narrationFrames={timing.cautionNarrationFrames}
+            />
+          </Sequence>
+        ) : null}
 
-      {resolved.hasCaution && timing.cautionFrames > 0 ? (
-        <Sequence from={cautionFrom} durationInFrames={timing.cautionFrames}>
-          <CautionScene
-            product={props}
-            caution={props.caution!}
-            appearAt={timing.cautionNarrationOffset}
-            narrationFrames={timing.cautionNarrationFrames}
-          />
+        <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
+          <Closing text={props.ctaText ?? DEFAULT_DAILY_CTA} />
         </Sequence>
-      ) : null}
-
-      <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
-        <Closing text={props.ctaText ?? DEFAULT_DAILY_CTA} />
-      </Sequence>
+      </CameraShake>
 
       {wipes.map((w, i) => (
         <Sequence key={`wipe-${i}`} from={Math.max(0, w.at - 5)} durationInFrames={10}>
           <CutInWipe label={w.label} accentColor={w.color} durationFrames={10} />
         </Sequence>
       ))}
+      <ImpactFlash triggers={flashTriggers} />
 
-      {/* Synced procedural sound effects (constant BGM preserved) */}
+      {/* Synced procedural sound effects (constant BGM preserved, 0.27s drop break before Conclusion) */}
       {resolved.hasHook ? (
         <>
           <Sequence from={hookFrom + 8} durationInFrames={15}>
@@ -255,7 +271,7 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
         </Sequence>
       ) : null}
 
-      <Bgm src={props.bgm} />
+      <Bgm src={props.bgm} breaks={bgmBreaks} />
       <ShineSweep />
       <ProgressSteps steps={steps} active={activeStep} />
     </AnimatedStripeBackground>

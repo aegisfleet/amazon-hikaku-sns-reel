@@ -16,9 +16,12 @@ import {CoverCard, useZoomProgress} from './components/CoverCard';
 import {Lineup} from './components/Lineup';
 import {
   AnimatedStripeBackground,
+  CameraShake,
   CutInWipe,
   DisclaimerNote,
   HookLabel,
+  ImpactFlash,
+  KineticWatermark,
   ShineSweep,
 } from './components/Motion';
 import {SafeZoneOverlay} from './components/SafeZoneOverlay';
@@ -61,9 +64,11 @@ const ProductSegment: React.FC<{
         durationInFrames: 18,
       });
   const pipBounce = isStill ? 0 : Math.sin(frame / 8) * 6;
+  const rank = product.rank ?? index + 1;
 
   return (
     <AbsoluteFill>
+      {!isStill ? <KineticWatermark label={`NO.${rank}`} opacity={0.075} /> : null}
       <div
         style={{
           position: 'absolute',
@@ -76,7 +81,7 @@ const ProductSegment: React.FC<{
       >
         <CoverCard product={product} zoom={zoom} isStill={isStill} />
       </div>
-      <HookLabel text={`第${product.rank ?? index + 1}位`} top={148} isStill={isStill} />
+      <HookLabel text={`第${rank}位`} top={148} isStill={isStill} />
       <DisclaimerNote top={1330} />
       <Telop
         text={product.reason}
@@ -116,6 +121,7 @@ const ProductSegment: React.FC<{
 
 /**
  * Weekly reel: energetic lineup hook, punchy cut-in wipes between ranks,
+ * BGM silence break + impact flash + camera shake on Rank 1 reveal,
  * synced procedural SE, and symmetrically centered closing CTA.
  */
 export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
@@ -135,6 +141,15 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
   });
   const closingFrom = cursor;
 
+  const rank1Index = props.products.findIndex((p, i) => (p.rank ?? i + 1) === 1);
+  const rank1From = rank1Index >= 0 ? productFrom[rank1Index] : undefined;
+  const bgmBreaks = rank1From && rank1From > 16 ? [rank1From] : [];
+  const shakeTriggers = [
+    hookFrom + 2,
+    ...(rank1From ? [rank1From + 6] : []),
+  ];
+  const flashTriggers = rank1From ? [rank1From] : [];
+
   const narrationAt = (segmentIndex: number, from: number) =>
     segments[segmentIndex] ? (
       <Sequence key={segmentIndex} from={from + WEEKLY_NARRATION_OFFSET}>
@@ -144,30 +159,32 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
 
   return (
     <AnimatedStripeBackground>
-      <Sequence durationInFrames={timing.hookFrames}>
-        <Lineup
-          periodLabel={props.periodLabel}
-          products={props.products}
-          frames={timing.hookFrames}
-        />
-      </Sequence>
-      {props.products.map((p, i) => (
-        <Sequence
-          key={i}
-          from={productFrom[i]}
-          durationInFrames={timing.productFrames[i]}
-        >
-          <ProductSegment
-            product={p}
-            frames={timing.productFrames[i]}
-            narrationFrames={timing.productNarrationFrames[i]}
-            index={i}
+      <CameraShake triggers={shakeTriggers}>
+        <Sequence durationInFrames={timing.hookFrames}>
+          <Lineup
+            periodLabel={props.periodLabel}
+            products={props.products}
+            frames={timing.hookFrames}
           />
         </Sequence>
-      ))}
-      <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
-        <Closing text="採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週土曜にベスト5を投稿中、フォローしてね" />
-      </Sequence>
+        {props.products.map((p, i) => (
+          <Sequence
+            key={i}
+            from={productFrom[i]}
+            durationInFrames={timing.productFrames[i]}
+          >
+            <ProductSegment
+              product={p}
+              frames={timing.productFrames[i]}
+              narrationFrames={timing.productNarrationFrames[i]}
+              index={i}
+            />
+          </Sequence>
+        ))}
+        <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
+          <Closing text="採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週土曜にベスト5を投稿中、フォローしてね" />
+        </Sequence>
+      </CameraShake>
 
       {/* Punchy 10-frame cut-in wipes (accented for Rank 1) */}
       {props.products.map((p, i) => {
@@ -189,6 +206,7 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
       <Sequence from={Math.max(0, closingFrom - 5)} durationInFrames={10}>
         <CutInWipe durationFrames={10} />
       </Sequence>
+      <ImpactFlash triggers={flashTriggers} />
 
       {/* Synced procedural sound effects */}
       <Sequence from={hookFrom + 2} durationInFrames={12}>
@@ -220,7 +238,7 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
       {narrationAt(0, hookFrom)}
       {props.products.map((_, i) => narrationAt(i + 1, productFrom[i]))}
       {narrationAt(props.products.length + 1, closingFrom)}
-      <Bgm src={props.bgm} />
+      <Bgm src={props.bgm} breaks={bgmBreaks} />
       <ShineSweep />
     </AnimatedStripeBackground>
   );

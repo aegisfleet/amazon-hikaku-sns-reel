@@ -9,15 +9,44 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, RED, WHITE} from '../theme';
-import {DisclaimerNote, RadialSunburst, SparkleCluster} from './Motion';
+import {
+  DisclaimerNote,
+  KineticWatermark,
+  RadialSunburst,
+  SparkleCluster,
+} from './Motion';
 import {PochiBadge} from './PochiBadge';
 import {Starburst} from './Starburst';
 
+/** Tokenize hook headline to highlight numbers/units in GOLD and '?' in RED. */
+const tokenizeHook = (text: string) => {
+  const regex = /(\d[\d,.\-]*[万円点%倍選本台個秒分時間]*|[？?])/g;
+  const tokens: {text: string; kind: 'num' | 'q' | 'plain'}[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({text: text.slice(lastIndex, match.index), kind: 'plain'});
+    }
+    const val = match[0];
+    tokens.push({
+      text: val,
+      kind: val === '？' || val === '?' ? 'q' : 'num',
+    });
+    lastIndex = match.index + val.length;
+  }
+  if (lastIndex < text.length) {
+    tokens.push({text: text.slice(lastIndex), kind: 'plain'});
+  }
+  return tokens;
+};
+
 /**
  * Act 1 (Hook): High-impact scroll-stopper combining:
- *  - 問いかけズーム: punchy zoom-in (1.24x -> 1.0x -> 1.05x) on the question card
- *  - ぼかし→ピント + 一瞬ズームイン: product locks sharp focus at ~0.5s with AF corners
- *  - 数字ドン出し: oversized real score starburst with radial sunburst, impact ring & sparkles
+ *  - Kinetic typography: auto-highlights numbers/units in GOLD & '？' in RED
+ *  - 問いかけズーム + 3D perspective entrance on the question card
+ *  - ぼかし→ピント + 一瞬ズームイン + 3D product tilt with AF focus corners
+ *  - 数字ドン出し: oversized real score starburst with sunburst, impact ring & sparkles
  */
 export const HookScene: React.FC<{
   category: string;
@@ -44,19 +73,23 @@ export const HookScene: React.FC<{
         durationInFrames: 16,
       });
 
-  // 問いかけズーム: punchy entrance -> slow continuous zoom toward the question
+  // 問いかけズーム + 3D perspective tilt entrance
   const cardEntranceZoom = isStill
     ? 1
     : interpolate(frame, [0, 8, 16], [1.24, 0.98, 1.0], clamp);
+  const cardTiltX = isStill
+    ? 0
+    : interpolate(pop, [0, 1], [16, 0]);
   const continuousZoom = isStill
     ? 1
     : interpolate(frame, [16, Math.max(17, frames)], [1.0, 1.05], clamp);
 
-  // ぼかし→ピント + 一瞬ズームイン (1.36x -> 1.0x, focus locks around frame 14)
+  // ぼかし→ピント + 一瞬ズームイン + gentle 3D showcase tilt
   const illBlur = isStill ? 0 : interpolate(frame, [0, 14], [11, 0], clamp);
   const illScale = isStill
     ? 1.02
     : interpolate(frame, [0, 10, 18], [1.36, 0.98, 1.02], clamp);
+  const illRotateY = isStill ? 0 : Math.sin(frame / 16) * 5;
   const cornerSpread = isStill ? 0 : interpolate(frame, [0, 14], [24, 0], clamp);
   const cornerColor = isStill
     ? NAVY
@@ -83,15 +116,18 @@ export const HookScene: React.FC<{
   // Bottom bar slides in swiftly from left
   const barX = isStill ? 0 : interpolate(pop, [0, 1], [-180, 0]);
   const arrowBounce = isStill ? 0 : Math.abs(Math.sin(frame / 5)) * 10;
+  const qBounce = isStill ? 0 : Math.sin(frame / 6) * 6;
 
   const em = [...hook].reduce(
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
     0,
   );
   const hookFontSize = em > 28 ? 46 : em > 20 ? 52 : 60;
+  const tokens = tokenizeHook(hook);
 
   return (
     <div style={{position: 'absolute', inset: 0, fontFamily: FONT_FAMILY}}>
+      {!isStill ? <KineticWatermark label={`${score}PT`} opacity={0.075} /> : null}
       {/* Rotating sunburst behind the teaser product & score */}
       <RadialSunburst cx={540} cy={980} radius={580} color={WHITE} opacity={0.32} rays={18} speed={0.7} />
 
@@ -124,7 +160,7 @@ export const HookScene: React.FC<{
         </div>
       </div>
 
-      {/* Main Hook Headline Card (問いかけズーム) */}
+      {/* Main Hook Headline Card (問いかけズーム + Kinetic Typography) */}
       <div
         style={{
           position: 'absolute',
@@ -138,7 +174,7 @@ export const HookScene: React.FC<{
           boxSizing: 'border-box',
           boxShadow: '0 16px 38px rgba(23,43,74,0.36)',
           textAlign: 'center',
-          transform: `scale(${cardEntranceZoom * continuousZoom})`,
+          transform: `perspective(1200px) rotateX(${cardTiltX}deg) scale(${cardEntranceZoom * continuousZoom})`,
         }}
       >
         <div
@@ -149,11 +185,45 @@ export const HookScene: React.FC<{
             lineHeight: 1.36,
           }}
         >
-          {hook}
+          {tokens.map((tok, i) => {
+            if (tok.kind === 'num') {
+              return (
+                <span
+                  key={i}
+                  style={{
+                    color: GOLD,
+                    display: 'inline-block',
+                    padding: '0 3px',
+                    textShadow: '0 4px 12px rgba(255,211,77,0.35)',
+                    transform: 'scale(1.08)',
+                  }}
+                >
+                  {tok.text}
+                </span>
+              );
+            }
+            if (tok.kind === 'q') {
+              return (
+                <span
+                  key={i}
+                  style={{
+                    color: RED,
+                    display: 'inline-block',
+                    marginLeft: 2,
+                    textShadow: `0 0 10px ${WHITE}`,
+                    transform: `scale(1.16) rotate(${qBounce}deg)`,
+                  }}
+                >
+                  {tok.text}
+                </span>
+              );
+            }
+            return <React.Fragment key={i}>{tok.text}</React.Fragment>;
+          })}
         </div>
       </div>
 
-      {/* Teaser product frame (ぼかし→ピント + AF corners) */}
+      {/* Teaser product frame (ぼかし→ピント + 3D tilt + AF corners) */}
       <div
         style={{
           position: 'absolute',
@@ -177,8 +247,8 @@ export const HookScene: React.FC<{
             maxWidth: 670,
             maxHeight: 396,
             objectFit: 'contain',
-            filter: `blur(${illBlur}px)`,
-            transform: `scale(${illScale})`,
+            filter: `blur(${illBlur}px) drop-shadow(${-illRotateY * 2}px 14px 18px rgba(23,43,74,0.22))`,
+            transform: `perspective(900px) rotateY(${illRotateY}deg) scale(${illScale})`,
           }}
         />
         {/* AF Focus Corner Marks */}
