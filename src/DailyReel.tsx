@@ -10,8 +10,10 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {Bgm} from './components/Bgm';
+import {CautionScene} from './components/CautionScene';
 import {Closing} from './components/Closing';
 import {CoverCard, useZoomProgress} from './components/CoverCard';
+import {HookScene} from './components/HookScene';
 import {
   AnimatedStripeBackground,
   CutInWipe,
@@ -26,6 +28,58 @@ import {dailyTiming} from './timing';
 import {DailyReelProps, DailyTiming} from './types';
 
 const NARRATION_VOLUME = 1.4;
+const DEFAULT_DAILY_CTA = '採点内訳とライバル比較表はプロフィールのリンクから';
+
+/** Resolve scene-aligned audio slots for DailyReel (supports 2..4 acts + legacy). */
+export const resolveDailyAudio = (props: DailyReelProps) => {
+  const hasHook = Boolean(props.hook && props.hook.trim().length > 0);
+  const hasCaution = Boolean(props.caution && props.caution.trim().length > 0);
+  const segs = props.narrationSegments ?? [];
+  const durs = props.segmentDurations ?? [];
+
+  if (segs.length > 0 || durs.length > 0) {
+    let idx = 0;
+    const hookAudio = hasHook ? segs[idx] : undefined;
+    const hookSec = hasHook ? (durs[idx] ?? null) : null;
+    if (hasHook) idx += 1;
+
+    const reasonAudio = segs[idx] ?? props.narration;
+    const reasonSec = durs[idx] ?? props.narrationSeconds ?? null;
+    idx += 1;
+
+    const cautionAudio = hasCaution ? segs[idx] : undefined;
+    const cautionSec = hasCaution ? (durs[idx] ?? null) : null;
+    if (hasCaution) idx += 1;
+
+    const closingAudio = segs[idx];
+    const closingSec = durs[idx] ?? null;
+
+    return {
+      hasHook,
+      hasCaution,
+      hookAudio,
+      reasonAudio,
+      cautionAudio,
+      closingAudio,
+      slots: {hookSec, reasonSec, cautionSec, closingSec},
+    };
+  }
+
+  return {
+    hasHook,
+    hasCaution,
+    hookAudio: undefined,
+    reasonAudio: props.narration,
+    cautionAudio: undefined,
+    closingAudio: undefined,
+    slots: {
+      hookSec: null,
+      reasonSec: props.narrationSeconds ?? null,
+      cautionSec: null,
+      closingSec: null,
+    },
+  };
+};
 
 const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
   props,
@@ -61,60 +115,117 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
         narrationFrames={timing.narrationFrames}
         top={1360}
         width={960}
-        paddingRight={130}
+        paddingRight={48}
       />
     </AbsoluteFill>
   );
 };
 
 /**
- * Daily reel: conclusion-first from frame 0, narration-synced main & closing
- * (supports narrationSegments: [reason, closing] and legacy single narration),
- * full-width balanced framing with safe-zone text padding.
+ * Daily reel (up to 4 acts):
+ *   1. Hook (optional): scroll-stopping question/angle
+ *   2. Conclusion & Reason: B-design product card + synced reason telop
+ *   3. Honest Caveat (optional): builds credibility + information gap
+ *   4. Specific CTA: symmetrical centered closing directing to site comparison
  */
 export const DailyReel: React.FC<DailyReelProps> = (props) => {
   useLoadFonts();
-  const reasonSec =
-    props.segmentDurations?.[0] ?? props.narrationSeconds ?? null;
-  const closingSec = props.segmentDurations?.[1] ?? null;
-  const timing = props._timing ?? dailyTiming(reasonSec, closingSec);
+  const resolved = resolveDailyAudio(props);
+  const timing =
+    props._timing ??
+    dailyTiming(resolved.hasHook, resolved.hasCaution, resolved.slots);
   const frame = useCurrentFrame();
-  const reasonAudio = props.narrationSegments?.[0] ?? props.narration;
-  const closingAudio = props.narrationSegments?.[1];
 
-  // Muted-viewing story position: 結論 (hook) → 理由 → 詳細 (closing).
-  const activeStep =
-    frame < timing.narrationStartFrame + 20
-      ? 0
-      : frame < timing.mainFrames
-        ? 1
-        : 2;
-  const wipeStart = Math.max(0, timing.mainFrames - 4);
+  const hookFrom = 0;
+  const mainFrom = timing.hookFrames;
+  const cautionFrom = mainFrom + timing.mainFrames;
+  const closingFrom = cautionFrom + timing.cautionFrames;
+
+  // Dynamic story steps matching active acts
+  const steps: string[] = [];
+  if (resolved.hasHook) steps.push('悩み');
+  steps.push('結論');
+  if (resolved.hasCaution) steps.push('注意点');
+  steps.push('詳細');
+
+  let activeStep = 0;
+  if (frame >= closingFrom) {
+    activeStep = steps.length - 1;
+  } else if (resolved.hasCaution && frame >= cautionFrom) {
+    activeStep = steps.length - 2;
+  } else if (frame >= mainFrom) {
+    activeStep = resolved.hasHook ? 1 : 0;
+  }
+
+  const transitions = [
+    ...(resolved.hasHook ? [mainFrom] : []),
+    ...(resolved.hasCaution ? [cautionFrom] : []),
+    closingFrom,
+  ];
 
   return (
     <AnimatedStripeBackground>
-      <Sequence durationInFrames={timing.mainFrames}>
+      {resolved.hasHook && timing.hookFrames > 0 ? (
+        <Sequence from={hookFrom} durationInFrames={timing.hookFrames}>
+          <HookScene
+            category={props.category}
+            hook={props.hook!}
+            illustration={props.illustration}
+            score={props.score}
+            frames={timing.hookFrames}
+          />
+        </Sequence>
+      ) : null}
+
+      <Sequence from={mainFrom} durationInFrames={timing.mainFrames}>
         <MainSegment props={props} timing={timing} />
       </Sequence>
-      <Sequence from={timing.mainFrames} durationInFrames={timing.closingFrames}>
-        <Closing text="詳しい調査はプロフィールのリンクから" />
-      </Sequence>
-      <Sequence from={wipeStart} durationInFrames={8}>
-        <CutInWipe durationFrames={8} />
-      </Sequence>
-      {reasonAudio ? (
-        <Sequence from={timing.narrationStartFrame}>
-          <Audio src={staticFile(reasonAudio)} volume={NARRATION_VOLUME} />
+
+      {resolved.hasCaution && timing.cautionFrames > 0 ? (
+        <Sequence from={cautionFrom} durationInFrames={timing.cautionFrames}>
+          <CautionScene
+            product={props}
+            caution={props.caution!}
+            appearAt={timing.cautionNarrationOffset}
+            narrationFrames={timing.cautionNarrationFrames}
+          />
         </Sequence>
       ) : null}
-      {closingAudio ? (
-        <Sequence from={timing.mainFrames + timing.closingNarrationOffset}>
-          <Audio src={staticFile(closingAudio)} volume={NARRATION_VOLUME} />
+
+      <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
+        <Closing text={props.ctaText ?? DEFAULT_DAILY_CTA} />
+      </Sequence>
+
+      {transitions.map((t, i) => (
+        <Sequence key={`wipe-${i}`} from={Math.max(0, t - 4)} durationInFrames={8}>
+          <CutInWipe durationFrames={8} />
+        </Sequence>
+      ))}
+
+      {resolved.hookAudio ? (
+        <Sequence from={hookFrom + timing.hookNarrationOffset}>
+          <Audio src={staticFile(resolved.hookAudio)} volume={NARRATION_VOLUME} />
         </Sequence>
       ) : null}
+      {resolved.reasonAudio ? (
+        <Sequence from={mainFrom + timing.narrationStartFrame}>
+          <Audio src={staticFile(resolved.reasonAudio)} volume={NARRATION_VOLUME} />
+        </Sequence>
+      ) : null}
+      {resolved.cautionAudio ? (
+        <Sequence from={cautionFrom + timing.cautionNarrationOffset}>
+          <Audio src={staticFile(resolved.cautionAudio)} volume={NARRATION_VOLUME} />
+        </Sequence>
+      ) : null}
+      {resolved.closingAudio ? (
+        <Sequence from={closingFrom + timing.closingNarrationOffset}>
+          <Audio src={staticFile(resolved.closingAudio)} volume={NARRATION_VOLUME} />
+        </Sequence>
+      ) : null}
+
       <Bgm src={props.bgm} />
       <ShineSweep />
-      <ProgressSteps steps={['結論', '理由', '詳細']} active={activeStep} />
+      <ProgressSteps steps={steps} active={activeStep} />
     </AnimatedStripeBackground>
   );
 };
@@ -141,7 +252,7 @@ export const DailyCover: React.FC<DailyReelProps> = (props) => {
   );
 };
 
-/** QA Still with Instagram Reels / Threads UI safe-zone overlay. */
+/** QA Still: Daily main card + reason telop with IG/Threads overlay. */
 export const SafeZoneDaily: React.FC<DailyReelProps> = (props) => {
   useLoadFonts();
   return (
@@ -165,10 +276,47 @@ export const SafeZoneDaily: React.FC<DailyReelProps> = (props) => {
         narrationFrames={120}
         top={1360}
         width={960}
-        paddingRight={130}
+        paddingRight={48}
         isStill
       />
-      <ProgressSteps steps={['結論', '理由', '詳細']} active={1} />
+      <ProgressSteps steps={['悩み', '結論', '注意点', '詳細']} active={1} />
+      <SafeZoneOverlay />
+    </AnimatedStripeBackground>
+  );
+};
+
+/** QA Still: Daily Act 1 hook with IG/Threads overlay. */
+export const SafeZoneDailyHook: React.FC<DailyReelProps> = (props) => {
+  useLoadFonts();
+  return (
+    <AnimatedStripeBackground>
+      <HookScene
+        category={props.category}
+        hook={props.hook ?? `${props.category}選びで迷ったら？`}
+        illustration={props.illustration}
+        score={props.score}
+        frames={72}
+        isStill
+      />
+      <ProgressSteps steps={['悩み', '結論', '注意点', '詳細']} active={0} />
+      <SafeZoneOverlay />
+    </AnimatedStripeBackground>
+  );
+};
+
+/** QA Still: Daily Act 3 honest caveat with IG/Threads overlay. */
+export const SafeZoneDailyCaution: React.FC<DailyReelProps> = (props) => {
+  useLoadFonts();
+  return (
+    <AnimatedStripeBackground>
+      <CautionScene
+        product={props}
+        caution={props.caution ?? 'ただしバッテリー持ちは標準的。長時間の撮影は予備があると安心'}
+        appearAt={0}
+        narrationFrames={90}
+        isStill
+      />
+      <ProgressSteps steps={['悩み', '結論', '注意点', '詳細']} active={2} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );

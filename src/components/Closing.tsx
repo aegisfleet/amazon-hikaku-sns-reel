@@ -11,9 +11,8 @@ import {FONT_FAMILY, GOLD, NAVY, SITE_NAME, WHITE} from '../theme';
 import {DisclaimerNote} from './Motion';
 
 /**
- * Closing: Pochi point pose + disclosure note + full-width guidance card.
- * Card spans x=60..1020 for visual symmetry, while right padding keeps
- * all text clear of the IG/Threads right-side action column (x<900).
+ * Closing: Pochi point pose + disclosure note + symmetrical centered CTA card.
+ * Strictly centered on the 1080px canvas (symmetrical padding 64px).
  */
 export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   text,
@@ -39,13 +38,13 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   const scale = isStill ? 1 : interpolate(frame, [0, 75], [1, 1.03], clamp);
   const pochiY = interpolate(pop, [0, 1], [56, 0]);
 
-  // Fit inside safe text width (960 - 44 left - 130 right = 786px).
+  // Fit cleanly inside symmetrical 832px text area (960 - 64*2).
   const lines = text.match(/[^。]+。?/g)?.filter(Boolean) ?? [text];
   const emWidth = (s: string) =>
     [...s].reduce((acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55), 0);
   const fontSize = Math.min(
     40,
-    Math.floor(760 / Math.max(...lines.map(emWidth))),
+    Math.floor(800 / Math.max(...lines.map(emWidth))),
   );
 
   return (
@@ -85,7 +84,7 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
           width: 960,
           backgroundColor: NAVY,
           borderRadius: 30,
-          padding: '30px 130px 30px 44px',
+          padding: '32px 64px',
           boxShadow: '0 14px 32px rgba(23,43,74,0.3)',
           boxSizing: 'border-box',
           textAlign: 'center',
@@ -116,7 +115,7 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
             </div>
           ))}
         </div>
-        {/* Gold underline sweep */}
+        {/* Gold underline sweep (perfectly centered) */}
         <div
           style={{
             height: 6,
@@ -131,7 +130,7 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
             color: GOLD,
             fontFamily: FONT_FAMILY,
             fontWeight: 800,
-            fontSize: 34,
+            fontSize: 36,
             marginTop: 16,
           }}
         >

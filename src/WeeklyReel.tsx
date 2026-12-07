@@ -164,7 +164,7 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
         </Sequence>
       ))}
       <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
-        <Closing text="詳しい調査はプロフィールのリンクから。毎週土曜に調査ベスト5を投稿中、フォローしてね" />
+        <Closing text="採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週土曜にベスト5を投稿中、フォローしてね" />
       </Sequence>
 
       {/* Lightweight 8-frame slash accents at segment boundaries */}
@@ -241,7 +241,7 @@ export const SafeZoneWeeklyHook: React.FC<WeeklyReelProps> = (props) => {
 
 /** QA Still: Closing screen with IG/Threads safe-zone overlay. */
 export const SafeZoneClosing: React.FC<{text?: string}> = ({
-  text = '詳しい調査はプロフィールのリンクから。毎週土曜に調査ベスト5を投稿中、フォローしてね',
+  text = '採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週土曜にベスト5を投稿中、フォローしてね',
 }) => {
   useLoadFonts();
   return (

@@ -1,10 +1,19 @@
 import {staticFile} from 'remotion';
 import {DailyTiming, FPS, WeeklyTiming} from './types';
 
-export const DAILY_DEFAULT_MAIN_FRAMES = Math.round(10.0 * FPS);
+export const DAILY_DEFAULT_HOOK_FRAMES = Math.round(2.4 * FPS);
+export const DAILY_MIN_HOOK_FRAMES = Math.round(1.8 * FPS);
+export const DAILY_HOOK_NARRATION_OFFSET = 4;
+
+export const DAILY_DEFAULT_MAIN_FRAMES = Math.round(6.5 * FPS);
 export const DAILY_MIN_MAIN_FRAMES = Math.round(4.0 * FPS);
 export const DAILY_NARRATION_START_FRAME = 10;
-export const DAILY_CLOSING_FRAMES = Math.round(2.5 * FPS);
+
+export const DAILY_DEFAULT_CAUTION_FRAMES = Math.round(3.6 * FPS);
+export const DAILY_MIN_CAUTION_FRAMES = Math.round(2.6 * FPS);
+export const DAILY_CAUTION_NARRATION_OFFSET = 8;
+
+export const DAILY_CLOSING_FRAMES = Math.round(2.8 * FPS);
 export const DAILY_MIN_CLOSING_FRAMES = Math.round(2.5 * FPS);
 export const DAILY_CLOSING_NARRATION_OFFSET = 6;
 
@@ -12,7 +21,7 @@ export const WEEKLY_HOOK_FRAMES = 3 * FPS;
 export const WEEKLY_MIN_HOOK_FRAMES = Math.round(2.0 * FPS);
 export const WEEKLY_PRODUCT_FRAMES = Math.round(4.5 * FPS);
 export const WEEKLY_MIN_PRODUCT_FRAMES = Math.round(2.8 * FPS);
-export const WEEKLY_CLOSING_FRAMES = Math.round(2.5 * FPS);
+export const WEEKLY_CLOSING_FRAMES = Math.round(2.8 * FPS);
 export const WEEKLY_MIN_CLOSING_FRAMES = Math.round(2.0 * FPS);
 export const WEEKLY_NARRATION_OFFSET = 8;
 
@@ -36,48 +45,101 @@ export const probeAudioDuration = async (
   }
 };
 
+export type DailyAudioSlots = {
+  hookSec: number | null;
+  reasonSec: number | null;
+  cautionSec: number | null;
+  closingSec: number | null;
+};
+
 /**
- * Fits DailyReel main & closing durations to their respective narrations
- * ([reasonSeconds, closingSeconds]). When closingSeconds is omitted (legacy
- * single-narration mode), closing stays at DAILY_CLOSING_FRAMES (2.5s).
+ * Fits DailyReel up to 4 acts ([hook?, reason, caution?, closing]) directly
+ * to each scene's narration duration.
  */
 export const dailyTiming = (
-  reasonSeconds: number | null,
-  closingSeconds: number | null = null,
+  hasHook: boolean,
+  hasCaution: boolean,
+  slots: DailyAudioSlots = {
+    hookSec: null,
+    reasonSec: null,
+    cautionSec: null,
+    closingSec: null,
+  },
 ): DailyTiming => {
+  const hookFrames = !hasHook
+    ? 0
+    : slots.hookSec && slots.hookSec > 0
+      ? Math.max(
+          DAILY_MIN_HOOK_FRAMES,
+          DAILY_HOOK_NARRATION_OFFSET +
+            Math.ceil(slots.hookSec * FPS) +
+            Math.round(0.4 * FPS),
+        )
+      : DAILY_DEFAULT_HOOK_FRAMES;
+
+  const hookNarrationFrames =
+    slots.hookSec && slots.hookSec > 0
+      ? Math.ceil(slots.hookSec * FPS)
+      : Math.max(1, hookFrames - DAILY_HOOK_NARRATION_OFFSET - 10);
+
   const mainFrames =
-    reasonSeconds && reasonSeconds > 0
+    slots.reasonSec && slots.reasonSec > 0
       ? Math.max(
           DAILY_MIN_MAIN_FRAMES,
           DAILY_NARRATION_START_FRAME +
-            Math.ceil(reasonSeconds * FPS) +
+            Math.ceil(slots.reasonSec * FPS) +
             Math.round(0.7 * FPS),
         )
       : DAILY_DEFAULT_MAIN_FRAMES;
 
   const narrationFrames =
-    reasonSeconds && reasonSeconds > 0
-      ? Math.ceil(reasonSeconds * FPS)
-      : DAILY_DEFAULT_MAIN_FRAMES - DAILY_NARRATION_START_FRAME - 24;
+    slots.reasonSec && slots.reasonSec > 0
+      ? Math.ceil(slots.reasonSec * FPS)
+      : DAILY_DEFAULT_MAIN_FRAMES - DAILY_NARRATION_START_FRAME - 18;
+
+  const cautionFrames = !hasCaution
+    ? 0
+    : slots.cautionSec && slots.cautionSec > 0
+      ? Math.max(
+          DAILY_MIN_CAUTION_FRAMES,
+          DAILY_CAUTION_NARRATION_OFFSET +
+            Math.ceil(slots.cautionSec * FPS) +
+            Math.round(0.6 * FPS),
+        )
+      : DAILY_DEFAULT_CAUTION_FRAMES;
+
+  const cautionNarrationFrames =
+    slots.cautionSec && slots.cautionSec > 0
+      ? Math.ceil(slots.cautionSec * FPS)
+      : Math.max(1, cautionFrames - DAILY_CAUTION_NARRATION_OFFSET - 14);
 
   const closingFrames =
-    closingSeconds && closingSeconds > 0
+    slots.closingSec && slots.closingSec > 0
       ? Math.max(
           DAILY_MIN_CLOSING_FRAMES,
           DAILY_CLOSING_NARRATION_OFFSET +
-            Math.ceil(closingSeconds * FPS) +
+            Math.ceil(slots.closingSec * FPS) +
             Math.round(0.5 * FPS),
         )
       : DAILY_CLOSING_FRAMES;
 
   return {
+    hookFrames,
     mainFrames,
+    cautionFrames,
     closingFrames,
+    hookNarrationOffset: DAILY_HOOK_NARRATION_OFFSET,
+    hookNarrationFrames,
     narrationStartFrame: DAILY_NARRATION_START_FRAME,
     narrationFrames,
+    cautionNarrationOffset: DAILY_CAUTION_NARRATION_OFFSET,
+    cautionNarrationFrames,
     closingNarrationOffset: DAILY_CLOSING_NARRATION_OFFSET,
   };
 };
+
+export const dailyTotalFrames = (t: DailyTiming): number =>
+  t.hookFrames + t.mainFrames + t.cautionFrames + t.closingFrames;
 
 /**
  * segmentSeconds aligned as [hook, product1..N, closing]; null = default.

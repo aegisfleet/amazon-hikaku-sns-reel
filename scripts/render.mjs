@@ -2,14 +2,16 @@
 /**
  * Render helper for cron workers.
  *
- *   node scripts/render.mjs --comp DailyReel          --props props.json  --out out.mp4
- *   node scripts/render.mjs --comp WeeklyReel         --props weekly.json --out out.mp4
- *   node scripts/render.mjs --comp DailyCover         --props props.json  --out cover.png
- *   node scripts/render.mjs --comp WeeklyCover        --props weekly.json --out cover.png
- *   node scripts/render.mjs --comp SafeZoneDaily      --props props.json  --out qa-daily.png
- *   node scripts/render.mjs --comp SafeZoneWeekly     --props weekly.json --out qa-weekly.png
- *   node scripts/render.mjs --comp SafeZoneWeeklyHook --props weekly.json --out qa-hook.png
- *   node scripts/render.mjs --comp SafeZoneClosing    --out qa-closing.png
+ *   node scripts/render.mjs --comp DailyReel            --props props.json  --out out.mp4
+ *   node scripts/render.mjs --comp WeeklyReel           --props weekly.json --out out.mp4
+ *   node scripts/render.mjs --comp DailyCover           --props props.json  --out cover.png
+ *   node scripts/render.mjs --comp WeeklyCover          --props weekly.json --out cover.png
+ *   node scripts/render.mjs --comp SafeZoneDaily        --props props.json  --out qa-daily.png
+ *   node scripts/render.mjs --comp SafeZoneDailyHook    --props props.json  --out qa-daily-hook.png
+ *   node scripts/render.mjs --comp SafeZoneDailyCaution --props props.json  --out qa-daily-caution.png
+ *   node scripts/render.mjs --comp SafeZoneWeekly       --props weekly.json --out qa-weekly.png
+ *   node scripts/render.mjs --comp SafeZoneWeeklyHook   --props weekly.json --out qa-hook.png
+ *   node scripts/render.mjs --comp SafeZoneClosing      --out qa-closing.png
  *
  * Options:
  *   --max-seconds <num>   WeeklyReel runaway guard in seconds (default: 60)
@@ -30,11 +32,19 @@ const STILL_COMPS = new Set([
   'DailyCover',
   'WeeklyCover',
   'SafeZoneDaily',
+  'SafeZoneDailyHook',
+  'SafeZoneDailyCaution',
   'SafeZoneWeekly',
   'SafeZoneWeeklyHook',
   'SafeZoneClosing',
 ]);
-const DAILY_COMPS = new Set(['DailyReel', 'DailyCover', 'SafeZoneDaily']);
+const DAILY_COMPS = new Set([
+  'DailyReel',
+  'DailyCover',
+  'SafeZoneDaily',
+  'SafeZoneDailyHook',
+  'SafeZoneDailyCaution',
+]);
 const WEEKLY_COMPS = new Set([
   'WeeklyReel',
   'WeeklyCover',
@@ -60,7 +70,7 @@ const previewMode = hasFlag('preview');
 
 if (!comp || !outPath || (!propsPath && comp !== 'SafeZoneClosing')) {
   console.error(
-    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneWeekly|SafeZoneWeeklyHook|SafeZoneClosing --props <props.json> --out <out.mp4|out.png> [--max-seconds 60] [--warn-seconds 40] [--allow-over-budget] [--preview]',
+    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneDailyHook|SafeZoneDailyCaution|SafeZoneWeekly|SafeZoneWeeklyHook|SafeZoneClosing --props <props.json> --out <out.mp4|out.png> [--max-seconds 60] [--warn-seconds 40] [--allow-over-budget] [--preview]',
   );
   process.exit(1);
 }
@@ -122,9 +132,12 @@ const validateProps = () => {
       errors.push(`props.narration: audio file not found ("${props.narration}")`);
     }
     if (Array.isArray(props.narrationSegments)) {
-      if (props.narrationSegments.length < 1 || props.narrationSegments.length > 2) {
+      const hasHook = Boolean(props.hook && props.hook.trim().length > 0);
+      const hasCaution = Boolean(props.caution && props.caution.trim().length > 0);
+      const maxSegs = (hasHook ? 1 : 0) + 1 + (hasCaution ? 1 : 0) + 1;
+      if (props.narrationSegments.length < 1 || props.narrationSegments.length > maxSegs) {
         errors.push(
-          `props.narrationSegments: expected 1..2 entries [reason] or [reason, closing] (got ${props.narrationSegments.length})`,
+          `props.narrationSegments: expected 1..${maxSegs} entries matching active acts (got ${props.narrationSegments.length})`,
         );
       }
       props.narrationSegments.forEach((seg, i) => {
@@ -264,7 +277,7 @@ const estimateWeeklyFrames = (productCount, segmentSeconds, maxFrames) => {
     ...Array.from({length: productCount}, (_, i) =>
       fit(i + 1, Math.round(4.5 * FPS), Math.round(2.8 * FPS), 0.6),
     ),
-    fit(productCount + 1, Math.round(2.5 * FPS), Math.round(2.0 * FPS), 0.45),
+    fit(productCount + 1, Math.round(2.8 * FPS), Math.round(2.0 * FPS), 0.45),
   ];
   const total = all.reduce((sum, seg) => sum + seg.frames, 0);
   if (total > maxFrames) {
@@ -299,19 +312,35 @@ if (!isStill && DAILY_COMPS.has(comp)) {
       props.narrationSeconds = seconds;
     }
   }
-  const reasonSec = props.segmentDurations?.[0] ?? props.narrationSeconds ?? null;
-  const closingSec = props.segmentDurations?.[1] ?? null;
-  if ((reasonSec && reasonSec > 0) || (closingSec && closingSec > 0)) {
-    const mainFrames =
-      reasonSec && reasonSec > 0
-        ? Math.max(Math.round(4.0 * 30), 10 + Math.ceil(reasonSec * 30) + Math.round(0.7 * 30))
-        : Math.round(10.0 * 30);
-    const closingFrames =
-      closingSec && closingSec > 0
-        ? Math.max(Math.round(2.5 * 30), 6 + Math.ceil(closingSec * 30) + Math.round(0.5 * 30))
-        : Math.round(2.5 * 30);
-    props.durationInFrames = mainFrames + closingFrames;
-  }
+  const hasHook = Boolean(props.hook && props.hook.trim().length > 0);
+  const hasCaution = Boolean(props.caution && props.caution.trim().length > 0);
+  const durs = props.segmentDurations ?? [];
+  let idx = 0;
+  const hookSec = hasHook ? (durs[idx++] ?? null) : null;
+  const reasonSec = durs[idx++] ?? props.narrationSeconds ?? null;
+  const cautionSec = hasCaution ? (durs[idx++] ?? null) : null;
+  const closingSec = durs[idx] ?? null;
+
+  const hookFrames = !hasHook
+    ? 0
+    : hookSec && hookSec > 0
+      ? Math.max(Math.round(1.8 * 30), 4 + Math.ceil(hookSec * 30) + Math.round(0.4 * 30))
+      : Math.round(2.4 * 30);
+  const mainFrames =
+    reasonSec && reasonSec > 0
+      ? Math.max(Math.round(4.0 * 30), 10 + Math.ceil(reasonSec * 30) + Math.round(0.7 * 30))
+      : Math.round(6.5 * 30);
+  const cautionFrames = !hasCaution
+    ? 0
+    : cautionSec && cautionSec > 0
+      ? Math.max(Math.round(2.6 * 30), 8 + Math.ceil(cautionSec * 30) + Math.round(0.6 * 30))
+      : Math.round(3.6 * 30);
+  const closingFrames =
+    closingSec && closingSec > 0
+      ? Math.max(Math.round(2.5 * 30), 6 + Math.ceil(closingSec * 30) + Math.round(0.5 * 30))
+      : Math.round(2.8 * 30);
+
+  props.durationInFrames = hookFrames + mainFrames + cautionFrames + closingFrames;
 }
 
 if (Array.isArray(props.products)) {
@@ -321,7 +350,6 @@ if (Array.isArray(props.products)) {
 }
 if (!isStill && WEEKLY_COMPS.has(comp) && Array.isArray(props.narrationSegments)) {
   props.narrationSegments = props.narrationSegments.map(stage);
-  // Always re-probe actual audio segments to prevent stale segmentDurations drift
   props.segmentDurations = props.narrationSegments.map((name, i) =>
     name ? probeSeconds(name) : (props.segmentDurations?.[i] ?? null),
   );

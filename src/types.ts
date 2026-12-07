@@ -9,24 +9,36 @@ export type ProductProps = {
   illustration: string;
   /** Reason telop text (~30 chars). Narration explains the same reason. */
   reason: string;
+  /** Optional opening hook question/angle for DailyReel Act 1. */
+  hook?: string;
+  /** Optional honest caveat / comparison note for DailyReel Act 3. */
+  caution?: string;
+  /** Optional custom CTA text for Closing. */
+  ctaText?: string;
   rank?: number;
 };
 
 export type DailyTiming = {
+  hookFrames: number;
   mainFrames: number;
+  cautionFrames: number;
   closingFrames: number;
-  /** Frame when reason narration starts inside MainSegment */
+  hookNarrationOffset: number;
+  hookNarrationFrames: number;
   narrationStartFrame: number;
-  /** Duration of reason narration in frames */
   narrationFrames: number;
-  /** Frame offset when closing narration starts inside Closing segment */
+  cautionNarrationOffset: number;
+  cautionNarrationFrames: number;
   closingNarrationOffset: number;
 };
 
 export type DailyReelProps = ProductProps & {
   /**
-   * Audio filenames under public/, aligned as [reason, closing] (preferred).
-   * Matches WeeklyReel's narrationSegments convention.
+   * Audio filenames under public/, aligned to the active scenes in order:
+   * - With hook & caution: [hook, reason, caution, closing]
+   * - With hook only:      [hook, reason, closing]
+   * - With caution only:   [reason, caution, closing]
+   * - Plain (2-act):       [reason, closing]
    */
   narrationSegments?: string[];
   /** Per-segment durations in seconds, same alignment as narrationSegments. */

@@ -22,9 +22,8 @@ const splitChunks = (text: string): string[] => {
 
 /**
  * Reason telop optimized for muted viewing, narration sync, and balanced framing:
- * - Background spans full card width (default width=960 -> right edge 1020px)
- *   to eliminate lopsided right margin, while `paddingRight` (default 130px)
- *   keeps text strictly left of the IG/Threads right-side action column (x<900).
+ * - Symmetrical padding keeps typography visually clean and centered within
+ *   the card rhythm without awkward lopsided spacing.
  * - Full reason text becomes 100% crisp white within ~0.6s; only the gold
  *   highlight, underline, and slim bottom progress bar track `narrationFrames`.
  */
@@ -44,7 +43,7 @@ export const Telop: React.FC<{
   narrationFrames = 180,
   top = 1360,
   width = 960,
-  paddingRight = 130,
+  paddingRight = 44,
   isStill = false,
 }) => {
   const em = [...text].reduce(

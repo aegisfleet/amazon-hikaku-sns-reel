@@ -1,9 +1,17 @@
 import React from 'react';
 import {CalculateMetadataFunction, Composition, Still} from 'remotion';
-import {DailyCover, DailyReel, SafeZoneDaily} from './DailyReel';
+import {
+  DailyCover,
+  DailyReel,
+  SafeZoneDaily,
+  SafeZoneDailyCaution,
+  SafeZoneDailyHook,
+  resolveDailyAudio,
+} from './DailyReel';
 import {
   WEEKLY_WARN_MAX_FRAMES,
   dailyTiming,
+  dailyTotalFrames,
   probeAudioDuration,
   weeklyTiming,
   weeklyTotalFrames,
@@ -20,27 +28,27 @@ import {
 const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
   props,
 }) => {
-  const reasonAudio = props.narrationSegments?.[0] ?? props.narration;
-  const closingAudio = props.narrationSegments?.[1];
+  const resolved = resolveDailyAudio(props);
+  const probeOrFallback = async (
+    file: string | undefined,
+    fallback: number | null,
+  ) => (file ? ((await probeAudioDuration(file)) ?? fallback) : fallback);
 
-  const probedReason = reasonAudio
-    ? await probeAudioDuration(reasonAudio)
-    : null;
-  const probedClosing = closingAudio
-    ? await probeAudioDuration(closingAudio)
-    : null;
+  const [hookSec, reasonSec, cautionSec, closingSec] = await Promise.all([
+    probeOrFallback(resolved.hookAudio, resolved.slots.hookSec),
+    probeOrFallback(resolved.reasonAudio, resolved.slots.reasonSec),
+    probeOrFallback(resolved.cautionAudio, resolved.slots.cautionSec),
+    probeOrFallback(resolved.closingAudio, resolved.slots.closingSec),
+  ]);
 
-  const reasonSeconds =
-    probedReason ??
-    props.segmentDurations?.[0] ??
-    props.narrationSeconds ??
-    null;
-  const closingSeconds = probedClosing ?? props.segmentDurations?.[1] ?? null;
-
-  const timing = dailyTiming(reasonSeconds, closingSeconds);
+  const timing = dailyTiming(resolved.hasHook, resolved.hasCaution, {
+    hookSec,
+    reasonSec,
+    cautionSec,
+    closingSec,
+  });
   return {
-    durationInFrames:
-      props.durationInFrames ?? timing.mainFrames + timing.closingFrames,
+    durationInFrames: props.durationInFrames ?? dailyTotalFrames(timing),
     props: {...props, _timing: timing},
   };
 };
@@ -51,7 +59,6 @@ const weeklyMetadata: CalculateMetadataFunction<WeeklyReelProps> = async ({
   const segments = props.narrationSegments ?? [];
   const durations: (number | null)[] = [];
   for (let i = 0; i < props.products.length + 2; i++) {
-    // Prefer probing actual audio files so stale segmentDurations cannot drift
     if (segments[i]) {
       const probed = await probeAudioDuration(segments[i]);
       durations.push(probed ?? props.segmentDurations?.[i] ?? null);
@@ -74,14 +81,16 @@ const weeklyMetadata: CalculateMetadataFunction<WeeklyReelProps> = async ({
   };
 };
 
-const sampleProduct = {
+const sampleProduct: DailyReelProps = {
   category: 'アクションカメラ',
+  hook: '3万円以下で夜でもキレイに撮れるアクションカメラは？',
   name1: 'DJI Osmo Action 4',
   name2: 'スタンダードコンボ',
   score: 89,
   price: '28,709',
   illustration: 'sample-illustration.webp',
   reason: '1/1.3型センサーで夕暮れでもノイズ少なめ',
+  caution: 'ただし本体バッテリーは標準的。長時間の撮影は予備があると安心',
 };
 
 const sampleWeeklyProps: WeeklyReelProps = {
@@ -97,7 +106,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition
       id="DailyReel"
       component={DailyReel}
-      durationInFrames={375}
+      durationInFrames={459}
       fps={FPS}
       width={1080}
       height={1920}
@@ -131,6 +140,20 @@ export const RemotionRoot: React.FC = () => (
     <Still
       id="SafeZoneDaily"
       component={SafeZoneDaily}
+      width={1080}
+      height={1920}
+      defaultProps={sampleProduct}
+    />
+    <Still
+      id="SafeZoneDailyHook"
+      component={SafeZoneDailyHook}
+      width={1080}
+      height={1920}
+      defaultProps={sampleProduct}
+    />
+    <Still
+      id="SafeZoneDailyCaution"
+      component={SafeZoneDailyCaution}
       width={1080}
       height={1920}
       defaultProps={sampleProduct}

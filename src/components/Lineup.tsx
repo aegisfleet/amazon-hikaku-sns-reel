@@ -15,7 +15,7 @@ import {PochiBadge} from './PochiBadge';
 /**
  * Weekly hook frame: best-N lineup.
  * - Balanced full-width framing (x=60..1020) matching the title band,
- *   while keeping all text inside safe zones (y=156..1555, caption text x<900).
+ *   while keeping all text inside safe zones (y=156..1555).
  * - All elements are crisp from frame 0; only Rank 1 carries a red accent.
  */
 export const Lineup: React.FC<{
@@ -214,7 +214,7 @@ export const Lineup: React.FC<{
         d={136}
         scale={isStill ? 1 : interpolate(tileIn(0), [0, 1], [0.88, 1])}
       />
-      {/* Full-width caption bar (right edge 1020px) with right padding keeping text x<900 */}
+      {/* Full-width caption bar (symmetrical centered text) */}
       <div
         style={{
           position: 'absolute',
@@ -228,8 +228,7 @@ export const Lineup: React.FC<{
           color: WHITE,
           fontWeight: 800,
           fontSize: 34,
-          paddingLeft: 32,
-          paddingRight: 130,
+          padding: '0 40px',
           boxSizing: 'border-box',
           display: 'flex',
           alignItems: 'center',
