@@ -10,10 +10,10 @@ import {FONT_FAMILY, GOLD, NAVY, WHITE} from '../theme';
 
 /** Split the reason into phrase chunks for sequential reveal. */
 const splitChunks = (text: string): string[] => {
-  const parts = text.match(/[^、・／/。]+[、・／/。]?/g) ?? [text];
+  const parts = text.match(/[^、・。]+[、・。]?/g) ?? [text];
   if (parts.length > 1) return parts;
   const chars = [...text];
-  const n = Math.min(4, Math.max(1, Math.ceil(chars.length / 9)));
+  const n = Math.min(4, Math.max(2, Math.ceil(chars.length / 8)));
   const size = Math.ceil(chars.length / n);
   return Array.from({length: n}, (_, i) =>
     chars.slice(i * size, (i + 1) * size).join(''),
@@ -21,17 +21,21 @@ const splitChunks = (text: string): string[] => {
 };
 
 /**
- * Reason telop for muted viewing: a 「高得点の理由」 label plus the reason
- * revealed phrase by phrase (gold highlight sweeping to white), synced
- * with the narration start. Product name/score/price stay on the card.
+ * Reason telop synced to narration duration:
+ * - Reveals and highlights chunks sequentially across `narrationFrames`
+ *   so the telop stays active until the narration finishes (no dead air).
+ * - Active chunk glows in GOLD with a subtle pop; completed chunks stay crisp WHITE.
+ * - Includes a slim bottom progress bar synced to narration progress.
  */
 export const Telop: React.FC<{
   text: string;
-  /** Frame within the segment when the telop appears. */
+  /** Frame within the segment when the telop appears / narration starts. */
   appearAt?: number;
+  /** Duration of narration in frames; chunks pace evenly across this span. */
+  narrationFrames?: number;
   top?: number;
   width?: number;
-}> = ({text, appearAt = 12, top = 1520, width = 960}) => {
+}> = ({text, appearAt = 10, narrationFrames = 180, top = 1480, width = 960}) => {
   const em = [...text].reduce(
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
     0,
@@ -40,17 +44,29 @@ export const Telop: React.FC<{
   const chunks = splitChunks(text);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const progress = spring({
-    frame: frame - appearAt,
-    fps,
-    config: {damping: 200},
-    durationInFrames: 18,
-  });
-  const translateY = interpolate(progress, [0, 1], [60, 0]);
-  const opacity = interpolate(frame, [appearAt, appearAt + 8], [0, 1], {
+  const clamp = {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
+  } as const;
+
+  const progress = spring({
+    frame: frame - appearAt + 2,
+    fps,
+    config: {damping: 18, stiffness: 180},
+    durationInFrames: 16,
   });
+  const translateY = interpolate(progress, [0, 1], [54, 0]);
+  const opacity = interpolate(frame, [appearAt - 2, appearAt + 6], [0, 1], clamp);
+
+  const safeSpan = Math.max(chunks.length * 14, narrationFrames);
+  const perChunk = safeSpan / chunks.length;
+  const narrationProgress = interpolate(
+    frame,
+    [appearAt, appearAt + safeSpan],
+    [0, 1],
+    clamp,
+  );
+  const dotScale = 0.85 + Math.abs(Math.sin(frame / 7)) * 0.35;
 
   return (
     <div
@@ -63,11 +79,13 @@ export const Telop: React.FC<{
         transform: `translateY(${translateY}px)`,
         backgroundColor: NAVY,
         borderRadius: 28,
-        padding: '24px 40px 30px 48px',
+        padding: '24px 40px 32px 44px',
+        boxShadow: '0 12px 28px rgba(23,43,74,0.32)',
         boxSizing: 'border-box',
+        overflow: 'hidden',
         display: 'flex',
         alignItems: 'stretch',
-        gap: 24,
+        gap: 22,
         fontFamily: FONT_FAMILY,
       }}
     >
@@ -78,11 +96,15 @@ export const Telop: React.FC<{
           backgroundColor: GOLD,
           transform: `scaleY(${progress})`,
           transformOrigin: 'top',
+          flexShrink: 0,
         }}
       />
-      <div>
+      <div style={{flex: 1}}>
         <div
           style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
             color: GOLD,
             fontWeight: 800,
             fontSize: 28,
@@ -90,7 +112,17 @@ export const Telop: React.FC<{
             marginBottom: 12,
           }}
         >
-          ✓ 高得点の理由
+          <span
+            style={{
+              width: 14,
+              height: 14,
+              borderRadius: '50%',
+              backgroundColor: GOLD,
+              display: 'inline-block',
+              transform: `scale(${dotScale})`,
+            }}
+          />
+          <span>✓ 高得点の理由</span>
         </div>
         <div
           style={{
@@ -101,30 +133,46 @@ export const Telop: React.FC<{
           }}
         >
           {chunks.map((chunk, i) => {
-            const start = appearAt + 6 + i * 10;
+            const start = appearAt + i * perChunk;
+            const end = start + perChunk;
+            const isActive = frame >= start && frame < end;
+            const chunkPop = spring({
+              frame: frame - start,
+              fps,
+              config: {damping: 14, stiffness: 200, mass: 0.7},
+              durationInFrames: 16,
+            });
             const chunkOpacity = interpolate(
               frame,
-              [start, start + 8],
-              [0.25, 1],
-              {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
+              [start - 4, start + 6],
+              [0.32, 1],
+              clamp,
             );
-            const chunkY = interpolate(frame, [start, start + 8], [12, 0], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            });
-            const color = interpolateColors(
-              frame,
-              [start, start + 14],
-              [GOLD, WHITE],
-            );
+            const chunkY = isActive
+              ? interpolate(chunkPop, [0, 1], [10, -2])
+              : 0;
+            const chunkScale = isActive
+              ? interpolate(chunkPop, [0, 1], [0.95, 1.03])
+              : 1;
+            const color =
+              frame < start
+                ? 'rgba(255,255,255,0.45)'
+                : isActive
+                  ? GOLD
+                  : interpolateColors(frame, [end, end + 8], [GOLD, WHITE]);
             return (
               <span
                 key={i}
                 style={{
                   display: 'inline-block',
                   opacity: chunkOpacity,
-                  transform: `translateY(${chunkY}px)`,
+                  transform: `translateY(${chunkY}px) scale(${chunkScale})`,
+                  transformOrigin: 'left center',
                   color,
+                  textDecoration: isActive ? 'underline' : 'none',
+                  textDecorationColor: GOLD,
+                  textDecorationThickness: 4,
+                  textUnderlineOffset: 6,
                 }}
               >
                 {chunk}
@@ -132,6 +180,27 @@ export const Telop: React.FC<{
             );
           })}
         </div>
+      </div>
+
+      {/* Slim narration timeline progress bar */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 8,
+          backgroundColor: 'rgba(255,255,255,0.14)',
+        }}
+      >
+        <div
+          style={{
+            height: '100%',
+            width: `${narrationProgress * 100}%`,
+            backgroundColor: GOLD,
+            borderRadius: '0 4px 4px 0',
+          }}
+        />
       </div>
     </div>
   );

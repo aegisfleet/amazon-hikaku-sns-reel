@@ -11,7 +11,7 @@
  * public/staged/ and the prop is rewritten to the staged filename.
  * Plain filenames (already in public/) pass through untouched.
  * Narration durations are probed with ffprobe (when available) so the
- * composition length adapts even if in-browser probing fails.
+ * composition length and telop pacing adapt to the narration.
  */
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -83,10 +83,17 @@ if (props.bgm) props.bgm = stage(props.bgm);
 if (props.narration) {
   props.narration = stage(props.narration);
   const seconds = probeSeconds(props.narration);
-  if (seconds && !props.durationInFrames) {
-    // main segment (narration + pad, min 12.5s) + 2.5s closing, 30fps
-    const main = Math.max(12.5, seconds + 1.4);
-    props.durationInFrames = Math.round((main + 2.5) * 30);
+  if (seconds && seconds > 0) {
+    props.narrationSeconds = seconds;
+    if (!props.durationInFrames) {
+      // Matches dailyTiming() in src/timing.ts:
+      // 10f start offset + narration + 0.7s pad (min 4.0s), + 2.5s closing
+      const mainFrames = Math.max(
+        Math.round(4.0 * 30),
+        10 + Math.ceil(seconds * 30) + Math.round(0.7 * 30),
+      );
+      props.durationInFrames = mainFrames + Math.round(2.5 * 30);
+    }
   }
 }
 if (Array.isArray(props.products)) {

@@ -24,6 +24,7 @@ export const Starburst: React.FC<{
         position: 'absolute',
         width: rOut * 2,
         height: rOut * 2,
+        filter: 'drop-shadow(0 8px 16px rgba(23,43,74,0.28))',
         ...style,
       }}
     >

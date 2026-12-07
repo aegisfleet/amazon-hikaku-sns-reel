@@ -1,6 +1,6 @@
 import React from 'react';
-import {CalculateMetadataFunction, Composition} from 'remotion';
-import {DailyReel} from './DailyReel';
+import {CalculateMetadataFunction, Composition, Still} from 'remotion';
+import {DailyCover, DailyReel} from './DailyReel';
 import {
   dailyTiming,
   probeAudioDuration,
@@ -8,14 +8,14 @@ import {
   weeklyTotalFrames,
 } from './timing';
 import {DailyReelProps, FPS, WeeklyReelProps} from './types';
-import {WeeklyReel} from './WeeklyReel';
+import {WeeklyCover, WeeklyReel} from './WeeklyReel';
 
 const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
   props,
 }) => {
-  const narrationSeconds = props.narration
-    ? await probeAudioDuration(props.narration)
-    : null;
+  const narrationSeconds =
+    props.narrationSeconds ??
+    (props.narration ? await probeAudioDuration(props.narration) : null);
   const timing = dailyTiming(narrationSeconds);
   return {
     durationInFrames:
@@ -55,12 +55,20 @@ const sampleProduct = {
   reason: '1/1.3型センサーで夕暮れでもノイズ少なめ',
 };
 
+const sampleWeeklyProps: WeeklyReelProps = {
+  periodLabel: '11/30〜12/5',
+  products: Array.from({length: 5}, (_, i) => ({
+    ...sampleProduct,
+    rank: i + 1,
+  })),
+};
+
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition
       id="DailyReel"
       component={DailyReel}
-      durationInFrames={450}
+      durationInFrames={375}
       fps={FPS}
       width={1080}
       height={1920}
@@ -74,14 +82,22 @@ export const RemotionRoot: React.FC = () => (
       fps={FPS}
       width={1080}
       height={1920}
-      defaultProps={{
-        periodLabel: '11/30〜12/5',
-        products: Array.from({length: 5}, (_, i) => ({
-          ...sampleProduct,
-          rank: i + 1,
-        })),
-      }}
+      defaultProps={sampleWeeklyProps}
       calculateMetadata={weeklyMetadata}
+    />
+    <Still
+      id="DailyCover"
+      component={DailyCover}
+      width={1080}
+      height={1920}
+      defaultProps={sampleProduct}
+    />
+    <Still
+      id="WeeklyCover"
+      component={WeeklyCover}
+      width={1080}
+      height={1920}
+      defaultProps={sampleWeeklyProps}
     />
   </>
 );
