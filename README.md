@@ -101,3 +101,27 @@ reason telop + Pochi PiP (~4.5s each), closing with follow invitation.
   ffmpeg zoompan judder workaround (3x supersample) is not needed.
 - Fonts load from `public/fonts/` via FontFace + `delayRender`, so
   renders never fall back to a system font.
+
+## Motion design (muted-first, 2026-12-07)
+
+The video must read as a story with the sound off — never a still card.
+Techniques adapted from hook-study references, kept factual (no fake
+NG/OK, no countdown delaying the conclusion):
+
+- **Conclusion first**: cover card readable from frame 0; the score
+  starburst lands oversized and settles (数字ドン出し).
+- **Blur → focus + punch zoom** on the illustration in the first 0.7s,
+  then the slow zoom/pan takes over.
+- **Staggered entrances**: top pill, category chip, product name lines,
+  Pochi badge, price band slide/pop in sequence; price pulses once.
+- **Reason telop**: 「✓ 高得点の理由」 label plus phrase-by-phrase reveal
+  with a gold highlight sweeping to white, synced to narration start.
+- **Story progress** (DailyReel): 結論 → 理由 → 詳細 steps pinned at the
+  top, active step highlighted.
+- **Weekly lineup**: tiles settle in rank order within 1s (all present
+  from frame 0 for the cover), rank/score badges pop, bottom caption
+  「このあと順位順に理由を紹介」; product segments carry a red 第N位
+  stamp and a bobbing Pochi PiP.
+- **Background shine sweep** every 5s so no frame is fully static.
+- **Closing**: Pochi slides in, guidance lines stagger, gold underline
+  sweeps under the text.

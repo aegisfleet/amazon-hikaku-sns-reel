@@ -1,11 +1,29 @@
 import React from 'react';
-import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {
+  interpolate,
+  interpolateColors,
+  spring,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, WHITE} from '../theme';
 
+/** Split the reason into phrase chunks for sequential reveal. */
+const splitChunks = (text: string): string[] => {
+  const parts = text.match(/[^、・／/。]+[、・／/。]?/g) ?? [text];
+  if (parts.length > 1) return parts;
+  const chars = [...text];
+  const n = Math.min(4, Math.max(1, Math.ceil(chars.length / 9)));
+  const size = Math.ceil(chars.length / n);
+  return Array.from({length: n}, (_, i) =>
+    chars.slice(i * size, (i + 1) * size).join(''),
+  ).filter(Boolean);
+};
+
 /**
- * Reason telop: navy band with gold accent bar, slides up shortly after
- * the segment starts (with the narration). Text is the reason only —
- * product name/score/price are already on the card.
+ * Reason telop for muted viewing: a 「高得点の理由」 label plus the reason
+ * revealed phrase by phrase (gold highlight sweeping to white), synced
+ * with the narration start. Product name/score/price stay on the card.
  */
 export const Telop: React.FC<{
   text: string;
@@ -18,7 +36,8 @@ export const Telop: React.FC<{
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
     0,
   );
-  const fontSize = em > (width - 140) / 46 ? 40 : 46;
+  const fontSize = em > (width - 140) / 46 ? (width < 900 ? 38 : 40) : 46;
+  const chunks = splitChunks(text);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const progress = spring({
@@ -44,24 +63,75 @@ export const Telop: React.FC<{
         transform: `translateY(${translateY}px)`,
         backgroundColor: NAVY,
         borderRadius: 28,
-        padding: '30px 40px 30px 48px',
+        padding: '24px 40px 30px 48px',
         boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'stretch',
         gap: 24,
+        fontFamily: FONT_FAMILY,
       }}
     >
-      <div style={{width: 10, borderRadius: 5, backgroundColor: GOLD}} />
       <div
         style={{
-          color: WHITE,
-          fontFamily: FONT_FAMILY,
-          fontWeight: 700,
-          fontSize,
-          lineHeight: 1.35,
+          width: 10,
+          borderRadius: 5,
+          backgroundColor: GOLD,
+          transform: `scaleY(${progress})`,
+          transformOrigin: 'top',
         }}
-      >
-        {text}
+      />
+      <div>
+        <div
+          style={{
+            color: GOLD,
+            fontWeight: 800,
+            fontSize: 28,
+            lineHeight: 1,
+            marginBottom: 12,
+          }}
+        >
+          ✓ 高得点の理由
+        </div>
+        <div
+          style={{
+            color: WHITE,
+            fontWeight: 700,
+            fontSize,
+            lineHeight: 1.35,
+          }}
+        >
+          {chunks.map((chunk, i) => {
+            const start = appearAt + 6 + i * 10;
+            const chunkOpacity = interpolate(
+              frame,
+              [start, start + 8],
+              [0.25, 1],
+              {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
+            );
+            const chunkY = interpolate(frame, [start, start + 8], [12, 0], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            });
+            const color = interpolateColors(
+              frame,
+              [start, start + 14],
+              [GOLD, WHITE],
+            );
+            return (
+              <span
+                key={i}
+                style={{
+                  display: 'inline-block',
+                  opacity: chunkOpacity,
+                  transform: `translateY(${chunkY}px)`,
+                  color,
+                }}
+              >
+                {chunk}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

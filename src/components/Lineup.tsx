@@ -1,5 +1,12 @@
 import React from 'react';
-import {Img, staticFile} from 'remotion';
+import {
+  Img,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import {ProductProps} from '../types';
 import {FONT_FAMILY, GOLD, NAVY, RED, WHITE} from '../theme';
 import {PochiBadge} from './PochiBadge';
@@ -19,6 +26,19 @@ export const Lineup: React.FC<{
   const gap = 28;
   const gridTop = 330;
   const rows = Math.ceil(n / 2);
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const clamp = {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  } as const;
+  const tileIn = (i: number) =>
+    spring({
+      frame: frame - i * 6,
+      fps,
+      config: {damping: 16, stiffness: 170, mass: 0.8},
+      durationInFrames: 24,
+    });
 
   return (
     <div style={{position: 'absolute', inset: 0, fontFamily: FONT_FAMILY}}>
@@ -35,6 +55,8 @@ export const Lineup: React.FC<{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          transform: `translateY(${interpolate(frame, [0, 14], [-30, 0], clamp)}px)`,
+          opacity: interpolate(frame, [0, 10], [0.85, 1], clamp),
         }}
       >
         <div style={{color: WHITE, fontWeight: 800, fontSize: 62}}>
@@ -51,6 +73,7 @@ export const Lineup: React.FC<{
           color: NAVY,
           fontWeight: 700,
           fontSize: 40,
+          opacity: interpolate(frame, [6, 16], [0, 1], clamp),
         }}
       >
         {periodLabel}
@@ -78,6 +101,8 @@ export const Lineup: React.FC<{
               border: `4px solid ${NAVY}`,
               boxSizing: 'border-box',
               overflow: 'hidden',
+              transform: `translateY(${interpolate(tileIn(i), [0, 1], [40, 0])}px) scale(${interpolate(tileIn(i), [0, 1], [0.96, 1])})`,
+              opacity: interpolate(frame, [i * 6, i * 6 + 10], [0.55, 1], clamp),
             }}
           >
             <div
@@ -126,6 +151,7 @@ export const Lineup: React.FC<{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                transform: `scale(${interpolate(tileIn(i), [0, 1], [0.5, 1])})`,
               }}
             >
               {rank}
@@ -143,6 +169,7 @@ export const Lineup: React.FC<{
                 lineHeight: 1,
                 padding: '12px 18px',
                 borderRadius: 999,
+                transform: `scale(${interpolate(tileIn(i), [0, 1], [1.3, 1])}) rotate(${interpolate(tileIn(i), [0, 1], [6, 0])}deg)`,
               }}
             >
               {p.score}点
@@ -151,7 +178,35 @@ export const Lineup: React.FC<{
         );
       })}
 
-      <PochiBadge cx={150} cy={gridTop + rows * (tileH + gap) + 60} d={180} />
+      <PochiBadge
+        cx={150}
+        cy={gridTop + rows * (tileH + gap) + 60}
+        d={180}
+        scale={interpolate(frame, [18, 30], [0.7, 1], clamp)}
+        opacity={interpolate(frame, [14, 24], [0, 1], clamp)}
+      />
+      {/* Muted-viewing caption: what happens next */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 270,
+          top: 1752,
+          width: 750,
+          height: 76,
+          borderRadius: 38,
+          backgroundColor: NAVY,
+          color: WHITE,
+          fontWeight: 700,
+          fontSize: 36,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: `translateY(${interpolate(frame, [24, 38], [36, 0], clamp)}px)`,
+          opacity: interpolate(frame, [24, 36], [0, 1], clamp),
+        }}
+      >
+        このあと順位順に理由を紹介
+      </div>
     </div>
   );
 };

@@ -1,5 +1,12 @@
 import React from 'react';
-import {Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import {
+  Img,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import {ProductProps} from '../types';
 import {
   FONT_FAMILY,
@@ -63,7 +70,34 @@ export const CoverCard: React.FC<{
   zoom?: number;
   showSwipeLine?: boolean;
 }> = ({product, zoom = 0, showSwipeLine = false}) => {
-  const illScale = interpolate(zoom, [0, 1], [1, 1.08]);
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const clamp = {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  } as const;
+  const slide = (delay: number) =>
+    spring({
+      frame: frame - delay,
+      fps,
+      config: {damping: 200},
+      durationInFrames: 20,
+    });
+  const pop = (delay: number) =>
+    spring({
+      frame: frame - delay,
+      fps,
+      config: {damping: 13, stiffness: 190, mass: 0.7},
+      durationInFrames: 24,
+    });
+  // ぼかし→ピント + 一瞬ズームイン, then the slow zoom takes over.
+  const illBlur = interpolate(frame, [0, 18], [10, 0], clamp);
+  const illPunch = interpolate(frame, [0, 9, 20], [1.13, 1.03, 1], clamp);
+  const illPan = interpolate(zoom, [0, 1], [-10, 10]);
+  const illScale = interpolate(zoom, [0, 1], [1, 1.08]) * illPunch;
+  // 数字ドン出し: score starburst lands big and settles.
+  const starScale = interpolate(pop(4), [0, 1], [1.35, 1]);
+  const starRotate = interpolate(pop(4), [0, 1], [-7, 0]);
   const nameSize = product.name2
     ? Math.min(
         fitFontSize(product.name1, 50, 750),
@@ -95,6 +129,8 @@ export const CoverCard: React.FC<{
           paddingLeft: 40,
           paddingRight: 24,
           boxSizing: 'border-box',
+          transform: `translateY(${interpolate(slide(0), [0, 1], [-26, 0])}px)`,
+          opacity: interpolate(frame, [0, 8], [0.85, 1], clamp),
         }}
       >
         <div
@@ -118,6 +154,7 @@ export const CoverCard: React.FC<{
             padding: '18px 28px',
             borderRadius: 34,
             whiteSpace: 'nowrap',
+            transform: `scale(${interpolate(frame, [34, 42, 54], [1, 1.08, 1], clamp)})`,
           }}
         >
           CHECK!
@@ -161,7 +198,8 @@ export const CoverCard: React.FC<{
             maxWidth: 800,
             maxHeight: 470,
             objectFit: 'contain',
-            transform: `scale(${illScale})`,
+            filter: `blur(${illBlur}px)`,
+            transform: `translateX(${illPan}px) scale(${illScale})`,
           }}
         />
       </div>
@@ -171,7 +209,15 @@ export const CoverCard: React.FC<{
       <CornerMark x={960} y={736} sx={-1} sy={-1} />
 
       {/* Score starburst overlapping panel top-right (center 945,268) */}
-      <Starburst score={product.score} style={{left: 945 - 118, top: 268 - 118}} />
+      <Starburst
+        score={product.score}
+        style={{
+          left: 945 - 118,
+          top: 268 - 118,
+          transform: `rotate(${starRotate}deg) scale(${starScale})`,
+          transformOrigin: '50% 50%',
+        }}
+      />
 
       {/* Category chip */}
       <div
@@ -188,6 +234,8 @@ export const CoverCard: React.FC<{
           lineHeight: '56px',
           padding: '0 20px',
           whiteSpace: 'nowrap',
+          transform: `translateX(${interpolate(slide(7), [0, 1], [-36, 0])}px)`,
+          opacity: interpolate(frame, [4, 12], [0, 1], clamp),
         }}
       >
         {product.category}
@@ -207,12 +255,27 @@ export const CoverCard: React.FC<{
           whiteSpace: 'nowrap',
         }}
       >
-        <div>{product.name1}</div>
-        {product.name2 ? <div>{product.name2}</div> : null}
+        {[product.name1, product.name2].filter(Boolean).map((line, i) => (
+          <div
+            key={i}
+            style={{
+              transform: `translateY(${interpolate(slide(9 + i * 5), [0, 1], [20, 0])}px)`,
+              opacity: interpolate(frame, [6 + i * 5, 14 + i * 5], [0, 1], clamp),
+            }}
+          >
+            {line}
+          </div>
+        ))}
       </div>
 
       {/* Pochi badge overlapping panel bottom-left */}
-      <PochiBadge cx={148} cy={838} d={168} />
+      <PochiBadge
+        cx={148}
+        cy={838}
+        d={168}
+        scale={interpolate(pop(12), [0, 1], [0.65, 1])}
+        opacity={interpolate(frame, [8, 16], [0, 1], clamp)}
+      />
 
       {/* Price band */}
       <div
@@ -225,6 +288,8 @@ export const CoverCard: React.FC<{
           borderRadius: 32,
           backgroundColor: NAVY,
           boxSizing: 'border-box',
+          transform: `translateY(${interpolate(slide(14), [0, 1], [44, 0])}px)`,
+          opacity: interpolate(frame, [10, 18], [0, 1], clamp),
         }}
       >
         <div
@@ -270,6 +335,9 @@ export const CoverCard: React.FC<{
               fontWeight: 800,
               fontSize: 92,
               lineHeight: 1,
+              display: 'inline-block',
+              transform: `scale(${interpolate(frame, [24, 32, 44], [1, 1.07, 1], clamp)})`,
+              transformOrigin: 'right center',
             }}
           >
             {product.price}

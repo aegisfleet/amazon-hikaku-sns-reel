@@ -1,9 +1,20 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Img, Sequence, staticFile} from 'remotion';
+import {
+  AbsoluteFill,
+  Audio,
+  Img,
+  Sequence,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import {Bgm} from './components/Bgm';
 import {Closing} from './components/Closing';
 import {CoverCard, useZoomProgress} from './components/CoverCard';
 import {Lineup} from './components/Lineup';
+import {HookLabel, ShineSweep} from './components/Motion';
 import {Telop} from './components/Telop';
 import {useLoadFonts} from './fonts';
 import {NAVY, stripeBackground} from './theme';
@@ -17,11 +28,33 @@ const ProductSegment: React.FC<{
 }> = ({product, frames, index}) => {
   const zoom = useZoomProgress(frames);
   const pose = index % 2 === 0 ? 'pochi-point.webp' : 'pochi-check.webp';
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const enter = spring({
+    frame,
+    fps,
+    config: {damping: 200},
+    durationInFrames: 20,
+  });
+  const pipIn = spring({
+    frame: frame - 10,
+    fps,
+    config: {damping: 16, stiffness: 170, mass: 0.8},
+    durationInFrames: 24,
+  });
   return (
     <AbsoluteFill>
-      <div style={{position: 'absolute', left: 0, top: 140}}>
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 140,
+          transform: `translateY(${interpolate(enter, [0, 1], [30, 0])}px) scale(${interpolate(enter, [0, 1], [0.99, 1])})`,
+        }}
+      >
         <CoverCard product={product} zoom={zoom} />
       </div>
+      <HookLabel text={`第${product.rank ?? index + 1}位`} />
       <Telop text={product.reason} appearAt={9} top={1520} width={720} />
       {/* Pochi picture-in-picture, bottom-right */}
       <Img
@@ -37,6 +70,11 @@ const ProductSegment: React.FC<{
           border: `4px solid ${NAVY}`,
           boxSizing: 'border-box',
           filter: 'drop-shadow(0 6px 14px rgba(23,43,74,0.35))',
+          transform: `translateY(${interpolate(pipIn, [0, 1], [60, 0]) + Math.sin(frame / 9) * 6}px)`,
+          opacity: interpolate(frame, [10, 20], [0, 1], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          }),
         }}
       />
     </AbsoluteFill>
@@ -96,6 +134,7 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
       {props.products.map((_, i) => narrationAt(i + 1, productFrom[i]))}
       {narrationAt(props.products.length + 1, closingFrom)}
       <Bgm src={props.bgm} />
+      <ShineSweep />
     </AbsoluteFill>
   );
 };

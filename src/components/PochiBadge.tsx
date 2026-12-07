@@ -12,7 +12,9 @@ export const PochiBadge: React.FC<{
   cy: number;
   d?: number;
   tag?: string | null;
-}> = ({cx, cy, d = 168, tag = 'ポち'}) => {
+  scale?: number;
+  opacity?: number;
+}> = ({cx, cy, d = 168, tag = 'ポち', scale = 1, opacity = 1}) => {
   const ring = 7;
   return (
     <div
@@ -22,6 +24,9 @@ export const PochiBadge: React.FC<{
         top: cy - d / 2 - ring,
         width: d + ring * 2,
         height: d + ring * 2,
+        transform: `scale(${scale})`,
+        transformOrigin: '50% 45%',
+        opacity,
       }}
     >
       <div
