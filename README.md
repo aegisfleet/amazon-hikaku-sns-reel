@@ -64,7 +64,7 @@ Structured for SNS discovery and site conversion:
 
 - `hook` and `caution` are optional (omitting both falls back cleanly to the 2-act `[reason, closing]` layout).
 - `narrationSegments` aligns to the active acts in order (`[hook?, reason, caution?, closing]`). Legacy single `narration` remains supported.
-- `ctaText` optional; defaults to `採点内訳とライバル比較表はプロフィールのリンクから`.
+- `ctaText` optional; defaults to `採点内訳とライバル比較表はプロフィールのリンクから。毎日調査結果を投稿中、フォローしてね` (profile-link CTA + follow prompt).
 
 ## WeeklyReel props (narration-synced, 1080x1920, 30fps)
 

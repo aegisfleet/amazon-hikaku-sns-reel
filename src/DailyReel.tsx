@@ -28,7 +28,8 @@ import {dailyTiming} from './timing';
 import {DailyReelProps, DailyTiming} from './types';
 
 const NARRATION_VOLUME = 1.4;
-const DEFAULT_DAILY_CTA = '採点内訳とライバル比較表はプロフィールのリンクから';
+const DEFAULT_DAILY_CTA =
+  '採点内訳とライバル比較表はプロフィールのリンクから。毎日調査結果を投稿中、フォローしてね';
 
 /** Resolve scene-aligned audio slots for DailyReel (supports 2..4 acts + legacy). */
 export const resolveDailyAudio = (props: DailyReelProps) => {
