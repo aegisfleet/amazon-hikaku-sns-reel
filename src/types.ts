@@ -15,18 +15,27 @@ export type ProductProps = {
 export type DailyTiming = {
   mainFrames: number;
   closingFrames: number;
-  /** Frame when narration starts inside MainSegment */
+  /** Frame when reason narration starts inside MainSegment */
   narrationStartFrame: number;
-  /** Duration of narration in frames (defaults to mainFrames - narrationStartFrame - 18) */
+  /** Duration of reason narration in frames */
   narrationFrames: number;
+  /** Frame offset when closing narration starts inside Closing segment */
+  closingNarrationOffset: number;
 };
 
 export type DailyReelProps = ProductProps & {
-  /** Audio filename under public/. Optional; BGM-only when omitted. */
+  /**
+   * Audio filenames under public/, aligned as [reason, closing] (preferred).
+   * Matches WeeklyReel's narrationSegments convention.
+   */
+  narrationSegments?: string[];
+  /** Per-segment durations in seconds, same alignment as narrationSegments. */
+  segmentDurations?: (number | null)[];
+  /** Legacy single reason-only audio filename (kept for backward compatibility). */
   narration?: string;
   /** Audio filename under public/. Default "bgm-theme.mp3". */
   bgm?: string;
-  /** Narration duration in seconds; render script fills this from ffprobe. */
+  /** Legacy narration duration in seconds; render script fills this from ffprobe. */
   narrationSeconds?: number;
   /** Explicit total duration; render script fills this from ffprobe. */
   durationInFrames?: number;

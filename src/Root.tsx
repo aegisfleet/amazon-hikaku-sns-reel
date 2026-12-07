@@ -2,7 +2,7 @@ import React from 'react';
 import {CalculateMetadataFunction, Composition, Still} from 'remotion';
 import {DailyCover, DailyReel, SafeZoneDaily} from './DailyReel';
 import {
-  WEEKLY_TARGET_MAX_FRAMES,
+  WEEKLY_WARN_MAX_FRAMES,
   dailyTiming,
   probeAudioDuration,
   weeklyTiming,
@@ -20,11 +20,24 @@ import {
 const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
   props,
 }) => {
-  const probed = props.narration
-    ? await probeAudioDuration(props.narration)
+  const reasonAudio = props.narrationSegments?.[0] ?? props.narration;
+  const closingAudio = props.narrationSegments?.[1];
+
+  const probedReason = reasonAudio
+    ? await probeAudioDuration(reasonAudio)
     : null;
-  const narrationSeconds = probed ?? props.narrationSeconds ?? null;
-  const timing = dailyTiming(narrationSeconds);
+  const probedClosing = closingAudio
+    ? await probeAudioDuration(closingAudio)
+    : null;
+
+  const reasonSeconds =
+    probedReason ??
+    props.segmentDurations?.[0] ??
+    props.narrationSeconds ??
+    null;
+  const closingSeconds = probedClosing ?? props.segmentDurations?.[1] ?? null;
+
+  const timing = dailyTiming(reasonSeconds, closingSeconds);
   return {
     durationInFrames:
       props.durationInFrames ?? timing.mainFrames + timing.closingFrames,
@@ -50,9 +63,9 @@ const weeklyMetadata: CalculateMetadataFunction<WeeklyReelProps> = async ({
   }
   const timing = weeklyTiming(props.products.length, durations);
   const total = weeklyTotalFrames(timing);
-  if (total > WEEKLY_TARGET_MAX_FRAMES) {
+  if (total > WEEKLY_WARN_MAX_FRAMES) {
     console.warn(
-      `[WeeklyReel] Computed duration ${(total / FPS).toFixed(1)}s exceeds ${WEEKLY_TARGET_MAX_FRAMES / FPS}s target.`,
+      `[WeeklyReel] Computed duration ${(total / FPS).toFixed(1)}s exceeds ${WEEKLY_WARN_MAX_FRAMES / FPS}s advisory threshold.`,
     );
   }
   return {

@@ -9,11 +9,13 @@
  *   node scripts/render.mjs --comp SafeZoneDaily      --props props.json  --out qa-daily.png
  *   node scripts/render.mjs --comp SafeZoneWeekly     --props weekly.json --out qa-weekly.png
  *   node scripts/render.mjs --comp SafeZoneWeeklyHook --props weekly.json --out qa-hook.png
- *   node scripts/render.mjs --comp SafeZoneClosing    --props props.json  --out qa-closing.png
+ *   node scripts/render.mjs --comp SafeZoneClosing    --out qa-closing.png
  *
  * Options:
- *   --max-seconds <num>   WeeklyReel duration ceiling in seconds (default: 30)
+ *   --max-seconds <num>   WeeklyReel runaway guard in seconds (default: 60)
+ *   --warn-seconds <num>  WeeklyReel advisory warning threshold (default: 40)
  *   --allow-over-budget   Warn instead of failing when WeeklyReel exceeds --max-seconds
+ *   --preview             Fast half-resolution preview render (540x960, --scale=0.5)
  */
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -51,12 +53,14 @@ const hasFlag = (name) => args.includes(`--${name}`);
 const comp = getArg('comp');
 const propsPath = getArg('props');
 const outPath = getArg('out');
-const maxWeeklySeconds = Number(getArg('max-seconds') ?? 30);
+const maxWeeklySeconds = Number(getArg('max-seconds') ?? 60);
+const warnWeeklySeconds = Number(getArg('warn-seconds') ?? 40);
 const allowOverBudget = hasFlag('allow-over-budget');
+const previewMode = hasFlag('preview');
 
 if (!comp || !outPath || (!propsPath && comp !== 'SafeZoneClosing')) {
   console.error(
-    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneWeekly|SafeZoneWeeklyHook|SafeZoneClosing --props <props.json> --out <out.mp4|out.png> [--max-seconds 30] [--allow-over-budget]',
+    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneWeekly|SafeZoneWeeklyHook|SafeZoneClosing --props <props.json> --out <out.mp4|out.png> [--max-seconds 60] [--warn-seconds 40] [--allow-over-budget] [--preview]',
   );
   process.exit(1);
 }
@@ -116,6 +120,18 @@ const validateProps = () => {
     errors.push(...validateProduct(props, 'props'));
     if (props.narration && !resolveAssetFile(props.narration)) {
       errors.push(`props.narration: audio file not found ("${props.narration}")`);
+    }
+    if (Array.isArray(props.narrationSegments)) {
+      if (props.narrationSegments.length < 1 || props.narrationSegments.length > 2) {
+        errors.push(
+          `props.narrationSegments: expected 1..2 entries [reason] or [reason, closing] (got ${props.narrationSegments.length})`,
+        );
+      }
+      props.narrationSegments.forEach((seg, i) => {
+        if (seg && !resolveAssetFile(seg)) {
+          errors.push(`props.narrationSegments[${i}]: audio file not found ("${seg}")`);
+        }
+      });
     }
   } else if (WEEKLY_COMPS.has(comp)) {
     if (
@@ -212,7 +228,23 @@ const probeSeconds = (stagedName) => {
   }
 };
 
-/** Mirror weeklyTiming() in src/timing.ts to enforce the 30s duration budget. */
+/** Measure integrated loudness (LUFS) via ffmpeg ebur128 after video render. */
+const measureLufs = (videoFile) => {
+  try {
+    const res = spawnSync(
+      'ffmpeg',
+      ['-i', videoFile, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'],
+      {encoding: 'utf8'},
+    );
+    const stderr = res.stderr ?? '';
+    const match = stderr.match(/Integrated loudness:[\s\S]*?I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/);
+    return match ? parseFloat(match[1]) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Mirror weeklyTiming() in src/timing.ts to enforce runaway guard. */
 const estimateWeeklyFrames = (productCount, segmentSeconds, maxFrames) => {
   const FPS = 30;
   const OFFSET = 8;
@@ -252,25 +284,42 @@ const isStill = STILL_COMPS.has(comp);
 
 if (props.illustration) props.illustration = stage(props.illustration);
 if (props.bgm) props.bgm = stage(props.bgm);
-if (!isStill && props.narration) {
-  props.narration = stage(props.narration);
-  // Always probe actual audio so stale narrationSeconds cannot drift
-  const seconds = probeSeconds(props.narration);
-  if (seconds && seconds > 0) {
-    props.narrationSeconds = seconds;
-    const mainFrames = Math.max(
-      Math.round(4.0 * 30),
-      10 + Math.ceil(seconds * 30) + Math.round(0.7 * 30),
+
+if (!isStill && DAILY_COMPS.has(comp)) {
+  if (Array.isArray(props.narrationSegments)) {
+    props.narrationSegments = props.narrationSegments.map(stage);
+    props.segmentDurations = props.narrationSegments.map((name, i) =>
+      name ? probeSeconds(name) : (props.segmentDurations?.[i] ?? null),
     );
-    props.durationInFrames = mainFrames + Math.round(2.5 * 30);
+  }
+  if (props.narration) {
+    props.narration = stage(props.narration);
+    const seconds = probeSeconds(props.narration);
+    if (seconds && seconds > 0) {
+      props.narrationSeconds = seconds;
+    }
+  }
+  const reasonSec = props.segmentDurations?.[0] ?? props.narrationSeconds ?? null;
+  const closingSec = props.segmentDurations?.[1] ?? null;
+  if ((reasonSec && reasonSec > 0) || (closingSec && closingSec > 0)) {
+    const mainFrames =
+      reasonSec && reasonSec > 0
+        ? Math.max(Math.round(4.0 * 30), 10 + Math.ceil(reasonSec * 30) + Math.round(0.7 * 30))
+        : Math.round(10.0 * 30);
+    const closingFrames =
+      closingSec && closingSec > 0
+        ? Math.max(Math.round(2.5 * 30), 6 + Math.ceil(closingSec * 30) + Math.round(0.5 * 30))
+        : Math.round(2.5 * 30);
+    props.durationInFrames = mainFrames + closingFrames;
   }
 }
+
 if (Array.isArray(props.products)) {
   for (const p of props.products) {
     if (p.illustration) p.illustration = stage(p.illustration);
   }
 }
-if (!isStill && Array.isArray(props.narrationSegments)) {
+if (!isStill && WEEKLY_COMPS.has(comp) && Array.isArray(props.narrationSegments)) {
   props.narrationSegments = props.narrationSegments.map(stage);
   // Always re-probe actual audio segments to prevent stale segmentDurations drift
   props.segmentDurations = props.narrationSegments.map((name, i) =>
@@ -280,13 +329,14 @@ if (!isStill && Array.isArray(props.narrationSegments)) {
 
 if (comp === 'WeeklyReel') {
   const maxFrames = Math.round(maxWeeklySeconds * 30);
+  const warnFrames = Math.round(warnWeeklySeconds * 30);
   const totalFrames = estimateWeeklyFrames(
     props.products.length,
     props.segmentDurations ?? [],
     maxFrames,
   );
+  const actualSec = (totalFrames / 30).toFixed(1);
   if (totalFrames > maxFrames) {
-    const actualSec = (totalFrames / 30).toFixed(1);
     const overSec = ((totalFrames - maxFrames) / 30).toFixed(1);
     const detail = (props.segmentDurations ?? [])
       .map((s, i) => {
@@ -295,13 +345,17 @@ if (comp === 'WeeklyReel') {
         return `${label}=${s != null ? s.toFixed(1) + 's' : 'default'}`;
       })
       .join(', ');
-    const msg = `WeeklyReel duration ${actualSec}s exceeds ${maxWeeklySeconds}s budget by +${overSec}s (${detail}). Shorten narration script or increase TTS speed.`;
+    const msg = `WeeklyReel duration ${actualSec}s exceeds ${maxWeeklySeconds}s runaway limit by +${overSec}s (${detail}).`;
     if (allowOverBudget) {
       console.warn(`[warn] ${msg}`);
     } else {
       console.error(`[error] ${msg}\nPass --allow-over-budget to override.`);
       process.exit(1);
     }
+  } else if (totalFrames > warnFrames) {
+    console.warn(
+      `[warn] WeeklyReel duration is ${actualSec}s (exceeds ${warnWeeklySeconds}s advisory threshold, under ${maxWeeklySeconds}s limit).`,
+    );
   }
 }
 
@@ -317,6 +371,7 @@ const remotionArgs = isStill
       `--props=${tmpProps}`,
       '--codec=h264',
       '--crf=18',
+      ...(previewMode ? ['--scale=0.5'] : []),
     ];
 
 const result = spawnSync('npx', remotionArgs, {cwd: root, stdio: 'inherit'});
@@ -325,4 +380,14 @@ if (result.status !== 0) {
   console.error(`Render failed (exit ${result.status})`);
   process.exit(result.status ?? 1);
 }
+
+if (!isStill) {
+  const lufs = measureLufs(outAbs);
+  if (lufs != null && lufs < -18.0) {
+    console.warn(
+      `[warn] Rendered audio loudness is ${lufs.toFixed(1)} LUFS (< -18.0 LUFS target).`,
+    );
+  }
+}
+
 console.log(outAbs);

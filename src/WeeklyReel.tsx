@@ -28,6 +28,8 @@ import {NAVY} from './theme';
 import {WEEKLY_NARRATION_OFFSET, weeklyTiming} from './timing';
 import {ProductProps, WeeklyReelProps} from './types';
 
+const NARRATION_VOLUME = 1.4;
+
 const ProductSegment: React.FC<{
   product: ProductProps;
   frames: number;
@@ -79,17 +81,18 @@ const ProductSegment: React.FC<{
         appearAt={isStill ? 0 : WEEKLY_NARRATION_OFFSET}
         narrationFrames={narrationFrames}
         top={1360}
-        width={630}
+        width={710}
+        paddingRight={32}
         isStill={isStill}
       />
-      {/* Pochi picture-in-picture, strictly inside x<=900 and y<=1555 safe zone */}
+      {/* Pochi PiP aligned with card right edge (x=1020); face stays left of action column */}
       <Img
         src={staticFile(pose)}
         style={{
           position: 'absolute',
-          left: 716,
+          left: 792,
           top: 1352,
-          width: 184,
+          width: 228,
           height: 204,
           objectFit: 'contain',
           borderRadius: 22,
@@ -111,7 +114,7 @@ const ProductSegment: React.FC<{
 
 /**
  * Weekly reel: best-N lineup hook readable from frame 0, crisp 8-frame slash
- * transitions, narration-synced telop highlights, and 30s budget enforcement.
+ * transitions, narration-synced telop highlights, and balanced full-width layout.
  */
 export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
   useLoadFonts();
@@ -133,7 +136,7 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
   const narrationAt = (segmentIndex: number, from: number) =>
     segments[segmentIndex] ? (
       <Sequence key={segmentIndex} from={from + WEEKLY_NARRATION_OFFSET}>
-        <Audio src={staticFile(segments[segmentIndex])} />
+        <Audio src={staticFile(segments[segmentIndex])} volume={NARRATION_VOLUME} />
       </Sequence>
     ) : null;
 

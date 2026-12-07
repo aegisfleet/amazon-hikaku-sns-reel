@@ -14,10 +14,9 @@ import {PochiBadge} from './PochiBadge';
 
 /**
  * Weekly hook frame: best-N lineup.
- * - All tiles, period label, disclosure note, Pochi badge, and bottom caption
- *   are crisp from frame 0 (opacity 1) and fit strictly inside IG/Threads
- *   safe zones (y=152..1555, bottom-right x<=900).
- * - Only Rank 1 carries a red accent border (no distracting spotlight cycle).
+ * - Balanced full-width framing (x=60..1020) matching the title band,
+ *   while keeping all text inside safe zones (y=156..1555, caption text x<900).
+ * - All elements are crisp from frame 0; only Rank 1 carries a red accent.
  */
 export const Lineup: React.FC<{
   periodLabel: string;
@@ -26,9 +25,9 @@ export const Lineup: React.FC<{
   isStill?: boolean;
 }> = ({periodLabel, products, isStill = false}) => {
   const n = products.length;
-  const tileW = 408;
+  const tileW = 468;
   const tileH = 306;
-  const gap = 18;
+  const gap = 24;
   const gridTop = 328;
   const rows = Math.ceil(n / 2);
   const rawFrame = useCurrentFrame();
@@ -96,11 +95,7 @@ export const Lineup: React.FC<{
         const col = i % 2;
         const inRow = row === rows - 1 ? n - row * 2 : 2;
         const rowWidth = inRow * tileW + (inRow - 1) * gap;
-        // Anchor grid slightly left of right-side action buttons (x<=900)
-        const left =
-          inRow === 2
-            ? 60 + col * (tileW + gap)
-            : 60 + (2 * tileW + gap - rowWidth) / 2;
+        const left = (1080 - rowWidth) / 2 + col * (tileW + gap);
         const top = gridTop + row * (tileH + gap);
         const rank = p.rank ?? i + 1;
         const isFirst = rank === 1;
@@ -157,7 +152,7 @@ export const Lineup: React.FC<{
                 padding: '6px 18px 0',
                 color: NAVY,
                 fontWeight: 700,
-                fontSize: 26,
+                fontSize: 27,
                 lineHeight: 1.25,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -219,13 +214,13 @@ export const Lineup: React.FC<{
         d={136}
         scale={isStill ? 1 : interpolate(tileIn(0), [0, 1], [0.88, 1])}
       />
-      {/* Muted-viewing caption inside x<=900 and y<=1555 safe zone */}
+      {/* Full-width caption bar (right edge 1020px) with right padding keeping text x<900 */}
       <div
         style={{
           position: 'absolute',
           left: 230,
           top: Math.min(1408, gridBottom + 96),
-          width: 670,
+          width: 790,
           height: 76,
           borderRadius: 38,
           backgroundColor: NAVY,
@@ -233,6 +228,9 @@ export const Lineup: React.FC<{
           color: WHITE,
           fontWeight: 800,
           fontSize: 34,
+          paddingLeft: 32,
+          paddingRight: 130,
+          boxSizing: 'border-box',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

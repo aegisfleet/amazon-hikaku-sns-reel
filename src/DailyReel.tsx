@@ -25,6 +25,8 @@ import {useLoadFonts} from './fonts';
 import {dailyTiming} from './timing';
 import {DailyReelProps, DailyTiming} from './types';
 
+const NARRATION_VOLUME = 1.4;
+
 const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
   props,
   timing,
@@ -58,20 +60,28 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
         appearAt={timing.narrationStartFrame}
         narrationFrames={timing.narrationFrames}
         top={1360}
-        width={840}
+        width={960}
+        paddingRight={130}
       />
     </AbsoluteFill>
   );
 };
 
 /**
- * Daily reel: conclusion-first from frame 0, narration-synced duration &
- * telop highlight, crisp 8-frame cut-in slash to closing.
+ * Daily reel: conclusion-first from frame 0, narration-synced main & closing
+ * (supports narrationSegments: [reason, closing] and legacy single narration),
+ * full-width balanced framing with safe-zone text padding.
  */
 export const DailyReel: React.FC<DailyReelProps> = (props) => {
   useLoadFonts();
-  const timing = props._timing ?? dailyTiming(props.narrationSeconds ?? null);
+  const reasonSec =
+    props.segmentDurations?.[0] ?? props.narrationSeconds ?? null;
+  const closingSec = props.segmentDurations?.[1] ?? null;
+  const timing = props._timing ?? dailyTiming(reasonSec, closingSec);
   const frame = useCurrentFrame();
+  const reasonAudio = props.narrationSegments?.[0] ?? props.narration;
+  const closingAudio = props.narrationSegments?.[1];
+
   // Muted-viewing story position: 結論 (hook) → 理由 → 詳細 (closing).
   const activeStep =
     frame < timing.narrationStartFrame + 20
@@ -92,9 +102,14 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
       <Sequence from={wipeStart} durationInFrames={8}>
         <CutInWipe durationFrames={8} />
       </Sequence>
-      {props.narration ? (
+      {reasonAudio ? (
         <Sequence from={timing.narrationStartFrame}>
-          <Audio src={staticFile(props.narration)} />
+          <Audio src={staticFile(reasonAudio)} volume={NARRATION_VOLUME} />
+        </Sequence>
+      ) : null}
+      {closingAudio ? (
+        <Sequence from={timing.mainFrames + timing.closingNarrationOffset}>
+          <Audio src={staticFile(closingAudio)} volume={NARRATION_VOLUME} />
         </Sequence>
       ) : null}
       <Bgm src={props.bgm} />
@@ -149,7 +164,8 @@ export const SafeZoneDaily: React.FC<DailyReelProps> = (props) => {
         appearAt={0}
         narrationFrames={120}
         top={1360}
-        width={840}
+        width={960}
+        paddingRight={130}
         isStill
       />
       <ProgressSteps steps={['結論', '理由', '詳細']} active={1} />

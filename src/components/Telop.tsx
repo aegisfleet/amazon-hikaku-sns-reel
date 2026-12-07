@@ -21,11 +21,12 @@ const splitChunks = (text: string): string[] => {
 };
 
 /**
- * Reason telop optimized for both muted viewing and narration sync:
- * - Full reason text becomes 100% crisp & readable within ~0.6s of appearing.
- * - Auto-shrinks font size for long reasons (40-60+ chars) so it stays within
- *   the lower Reels safe zone without clipping.
- * - Gold highlight + underline sweeps across chunks in sync with `narrationFrames`.
+ * Reason telop optimized for muted viewing, narration sync, and balanced framing:
+ * - Background spans full card width (default width=960 -> right edge 1020px)
+ *   to eliminate lopsided right margin, while `paddingRight` (default 130px)
+ *   keeps text strictly left of the IG/Threads right-side action column (x<900).
+ * - Full reason text becomes 100% crisp white within ~0.6s; only the gold
+ *   highlight, underline, and slim bottom progress bar track `narrationFrames`.
  */
 export const Telop: React.FC<{
   text: string;
@@ -35,20 +36,30 @@ export const Telop: React.FC<{
   narrationFrames?: number;
   top?: number;
   width?: number;
+  paddingRight?: number;
   isStill?: boolean;
-}> = ({text, appearAt = 10, narrationFrames = 180, top = 1468, width = 840, isStill = false}) => {
+}> = ({
+  text,
+  appearAt = 10,
+  narrationFrames = 180,
+  top = 1360,
+  width = 960,
+  paddingRight = 130,
+  isStill = false,
+}) => {
   const em = [...text].reduce(
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
     0,
   );
-  const innerWidth = width - 110;
+  // Available text width excludes left padding (40) + accent bar (10) + gap (20) + paddingRight
+  const innerWidth = Math.max(360, width - 70 - paddingRight);
   const fontSize =
     em > (innerWidth / 34) * 2
       ? 30
       : em > (innerWidth / 38) * 2
         ? 34
         : em > innerWidth / 44
-          ? width < 760
+          ? innerWidth < 620
             ? 36
             : 38
           : 44;
@@ -68,7 +79,9 @@ export const Telop: React.FC<{
     durationInFrames: 14,
   });
   const translateY = interpolate(progress, [0, 1], [44, 0]);
-  const opacity = isStill ? 1 : interpolate(frame, [appearAt - 2, appearAt + 6], [0, 1], clamp);
+  const opacity = isStill
+    ? 1
+    : interpolate(frame, [appearAt - 2, appearAt + 6], [0, 1], clamp);
 
   const safeSpan = Math.max(chunks.length * 14, narrationFrames);
   const perChunk = safeSpan / chunks.length;
@@ -90,7 +103,7 @@ export const Telop: React.FC<{
         transform: `translateY(${translateY}px)`,
         backgroundColor: NAVY,
         borderRadius: 28,
-        padding: '22px 34px 30px 40px',
+        padding: `22px ${paddingRight}px 30px 40px`,
         boxShadow: '0 12px 28px rgba(23,43,74,0.3)',
         boxSizing: 'border-box',
         overflow: 'hidden',

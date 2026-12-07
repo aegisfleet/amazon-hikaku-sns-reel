@@ -5,6 +5,8 @@ export const DAILY_DEFAULT_MAIN_FRAMES = Math.round(10.0 * FPS);
 export const DAILY_MIN_MAIN_FRAMES = Math.round(4.0 * FPS);
 export const DAILY_NARRATION_START_FRAME = 10;
 export const DAILY_CLOSING_FRAMES = Math.round(2.5 * FPS);
+export const DAILY_MIN_CLOSING_FRAMES = Math.round(2.5 * FPS);
+export const DAILY_CLOSING_NARRATION_OFFSET = 6;
 
 export const WEEKLY_HOOK_FRAMES = 3 * FPS;
 export const WEEKLY_MIN_HOOK_FRAMES = Math.round(2.0 * FPS);
@@ -13,8 +15,10 @@ export const WEEKLY_MIN_PRODUCT_FRAMES = Math.round(2.8 * FPS);
 export const WEEKLY_CLOSING_FRAMES = Math.round(2.5 * FPS);
 export const WEEKLY_MIN_CLOSING_FRAMES = Math.round(2.0 * FPS);
 export const WEEKLY_NARRATION_OFFSET = 8;
-/** Soft target ceiling for WeeklyReel total duration (30s = 900f). */
-export const WEEKLY_TARGET_MAX_FRAMES = 30 * FPS;
+
+/** Runaway guard ceilings for WeeklyReel (warn >40s, hard fail >60s). */
+export const WEEKLY_WARN_MAX_FRAMES = 40 * FPS;
+export const WEEKLY_HARD_MAX_FRAMES = 60 * FPS;
 
 /** Decode an audio asset in the render browser to learn its duration. */
 export const probeAudioDuration = async (
@@ -33,42 +37,57 @@ export const probeAudioDuration = async (
 };
 
 /**
- * When narration is present, fit mainFrames directly to narration duration
- * (start offset + narration + short ~0.7s breathing room), avoiding dead air.
+ * Fits DailyReel main & closing durations to their respective narrations
+ * ([reasonSeconds, closingSeconds]). When closingSeconds is omitted (legacy
+ * single-narration mode), closing stays at DAILY_CLOSING_FRAMES (2.5s).
  */
-export const dailyTiming = (narrationSeconds: number | null): DailyTiming => {
-  if (narrationSeconds && narrationSeconds > 0) {
-    const narrationFrames = Math.ceil(narrationSeconds * FPS);
-    const tailPad = Math.round(0.7 * FPS);
-    const mainFrames = Math.max(
-      DAILY_MIN_MAIN_FRAMES,
-      DAILY_NARRATION_START_FRAME + narrationFrames + tailPad,
-    );
-    return {
-      mainFrames,
-      closingFrames: DAILY_CLOSING_FRAMES,
-      narrationStartFrame: DAILY_NARRATION_START_FRAME,
-      narrationFrames,
-    };
-  }
+export const dailyTiming = (
+  reasonSeconds: number | null,
+  closingSeconds: number | null = null,
+): DailyTiming => {
+  const mainFrames =
+    reasonSeconds && reasonSeconds > 0
+      ? Math.max(
+          DAILY_MIN_MAIN_FRAMES,
+          DAILY_NARRATION_START_FRAME +
+            Math.ceil(reasonSeconds * FPS) +
+            Math.round(0.7 * FPS),
+        )
+      : DAILY_DEFAULT_MAIN_FRAMES;
+
+  const narrationFrames =
+    reasonSeconds && reasonSeconds > 0
+      ? Math.ceil(reasonSeconds * FPS)
+      : DAILY_DEFAULT_MAIN_FRAMES - DAILY_NARRATION_START_FRAME - 24;
+
+  const closingFrames =
+    closingSeconds && closingSeconds > 0
+      ? Math.max(
+          DAILY_MIN_CLOSING_FRAMES,
+          DAILY_CLOSING_NARRATION_OFFSET +
+            Math.ceil(closingSeconds * FPS) +
+            Math.round(0.5 * FPS),
+        )
+      : DAILY_CLOSING_FRAMES;
+
   return {
-    mainFrames: DAILY_DEFAULT_MAIN_FRAMES,
-    closingFrames: DAILY_CLOSING_FRAMES,
+    mainFrames,
+    closingFrames,
     narrationStartFrame: DAILY_NARRATION_START_FRAME,
-    narrationFrames: DAILY_DEFAULT_MAIN_FRAMES - DAILY_NARRATION_START_FRAME - 24,
+    narrationFrames,
+    closingNarrationOffset: DAILY_CLOSING_NARRATION_OFFSET,
   };
 };
 
 /**
  * segmentSeconds aligned as [hook, product1..N, closing]; null = default.
- * Fits each segment to its narration + breathing room, then trims padding
- * across segments if the total exceeds WEEKLY_TARGET_MAX_FRAMES (30s)
- * without cutting into actual narration audio.
+ * Fits each segment naturally to its narration + breathing room. Only trims
+ * excess padding if the total approaches the 60s runaway guard.
  */
 export const weeklyTiming = (
   productCount: number,
   segmentSeconds: (number | null)[],
-  maxTotalFrames: number = WEEKLY_TARGET_MAX_FRAMES,
+  maxTotalFrames: number = WEEKLY_HARD_MAX_FRAMES,
 ): WeeklyTiming => {
   const fitSegment = (
     i: number,
@@ -104,7 +123,6 @@ export const weeklyTiming = (
     0.45,
   );
 
-  // Soft ceiling: trim excess padding proportionally when total exceeds maxTotalFrames
   const all = [hook, ...products, closing];
   const total = all.reduce((sum, seg) => sum + seg.frames, 0);
   if (total > maxTotalFrames) {

@@ -30,12 +30,17 @@ node scripts/render.mjs --comp SafeZoneWeeklyHook --props props-weekly.json --ou
 node scripts/render.mjs --comp SafeZoneClosing    --out out/qa-closing.png
 ```
 
+Options:
+- `--preview`: half-resolution (`540x960`) fast preview render.
+- `--max-seconds <num>`: WeeklyReel runaway guard (default `60`s).
+- `--warn-seconds <num>`: WeeklyReel advisory warning threshold (default `40`s).
+- `--allow-over-budget`: warn instead of failing when exceeding `--max-seconds`.
+
 `scripts/render.mjs` validates props before rendering (required fields,
 `score` in `0..100`, strict comma-formatted digits for `price`, asset file
-existence, unique positive `rank`, and `narrationSegments.length === products.length + 2`),
-stages asset files into `public/staged/` (gitignored), always re-probes real
-audio files with ffprobe to prevent stale `segmentDurations` drift, enforces
-the WeeklyReel 30s budget, and runs `remotion render` / `remotion still`.
+existence, unique positive `rank`, and narration segment counts), stages asset
+files into `public/staged/`, always re-probes real audio files with ffprobe,
+and checks post-render integrated loudness (warns if `< -18.0 LUFS`).
 
 ### Asset staging rules
 
@@ -49,8 +54,8 @@ Asset fields (`illustration`, `narration`, `bgm`,
 
 ## DailyReel props (narration-synced, 1080x1920, 30fps)
 
-Conclusion-first cover card readable from frame 0, narration-synced duration
-and telop highlight, crisp 8-frame diagonal slash transition, Pochi closing (2.5s).
+Conclusion-first cover card readable from frame 0, narration-synced main &
+closing segments, crisp 8-frame diagonal slash transition, Pochi closing.
 Narration explains *why* the product scored high — never reads name/score/price.
 
 ```json
@@ -62,25 +67,25 @@ Narration explains *why* the product scored high — never reads name/score/pric
   "price": "28,709",
   "illustration": "/abs/path/product-ill/b0c783ynw7.webp",
   "reason": "1/1.3型センサーで夕暮れでもノイズ少なめ",
-  "narration": "/abs/path/narration.mp3",
+  "narrationSegments": ["/abs/path/reason.mp3", "/abs/path/closing.mp3"],
   "bgm": "bgm-theme.mp3"
 }
 ```
 
+- `narrationSegments`: `[reason, closing]` (preferred, matches `WeeklyReel`).
+  Main segment fits `max(4.0s, 10f + reason + 0.7s)`; closing segment fits
+  `max(2.5s, 6f + closing + 0.5s)`.
+- Legacy single `narration` (reason-only, silent 2.5s closing) remains supported.
 - `name2` optional; long single-line names auto-shrink (56→30px), 3-digit
   scores (100) and 7-digit+ prices auto-shrink cleanly.
 - `price` is a comma-formatted number string only (e.g. `"28,709"`, no 円/¥).
-- `narration` optional (BGM-only defaults to 10.0s main + 2.5s closing).
-  When present, main segment fits narration directly:
-  `max(4.0s, 10f + narration + 0.7s)` + 2.5s closing.
 - `bgm` optional, defaults to `bgm-theme.mp3`. Plays from its start,
   ~1s fade-in, ~3s fade-out, constant volume, no ducking.
 
-## WeeklyReel props (30s hard budget, 1080x1920, 30fps)
+## WeeklyReel props (narration-synced, 1080x1920, 30fps)
 
-Best-N lineup hook readable from frame 0 (Rank 1 accented, no distracting
-spotlight cycle), per-product B cover + reason telop + Pochi PiP, closing
-with follow invitation.
+Best-N lineup hook readable from frame 0 (Rank 1 accented), per-product B
+cover + reason telop + Pochi PiP, closing with follow invitation.
 
 ```json
 {
@@ -95,24 +100,20 @@ with follow invitation.
 ```
 
 - `products`: 1–5 items (typically 5), same fields as DailyReel plus `rank`.
-- **30s budget enforcement**: `scripts/render.mjs` fails fast (exit 1) if the
-  computed `WeeklyReel` duration exceeds `--max-seconds` (default `30`s) even
-  after tail-padding compression. Pass `--allow-over-budget` to override.
-- **Recommended script/TTS budget (5 products → ≤30s)**:
-  - Hook: ≤2.5s (~18–22 chars)
-  - Each product: ≤4.0s (~28–32 chars × 5 = ≤20.0s)
-  - Closing: ≤2.8s (~20–25 chars)
-  - Total narration ≤25.3s (+ offsets & breathing room ≤30.0s).
+- `narrationSegments`: `[hook, product1..N, closing]`. Each segment adapts
+  to its actual narration length so informative scripts are never rushed.
+- **Runaway guard**: `scripts/render.mjs` warns above `40s` and fails fast
+  above `60s` (`--allow-over-budget` to override).
 
 ## Motion design, disclosure & QA
 
 - **Frame 0 readable (conclusion first)**: both `DailyReel` and `WeeklyReel`
   render all key text, real scores, and prices at full opacity from frame 0.
+- **Balanced framing + safe zones**: cards, telops, lineup tiles, and closing
+  boxes align cleanly to `x=60..1020`, while right-side padding keeps all text
+  left of the IG/Threads action column (`x<900`) and above bottom captions (`y<1560`).
 - **Reason telop**: full text becomes 100% crisp white within ~0.6s; only
   the gold highlight, underline, and slim bottom progress bar track narration.
-- **Motion budget**: gentle background stripe scroll (`0.5px/frame`) and 5s
-  soft shine sweep; mid-segment focuses on illustration zoom + telop highlight;
-  price band shimmers once late in the segment; 8-frame slash transitions.
 - **In-video disclosure**: compact `※PR・画像はイメージイラストです・価格は調査時点`
   note placed inside the safe zone on all scenes (main, lineup hook, closing).
 - **Safe-zone & edge-case QA**:

@@ -11,8 +11,9 @@ import {FONT_FAMILY, GOLD, NAVY, SITE_NAME, WHITE} from '../theme';
 import {DisclaimerNote} from './Motion';
 
 /**
- * Closing: Pochi point pose + disclosure note + guidance text + site name.
- * Fits strictly inside IG/Threads safe zones (y=170..1555, x<=900).
+ * Closing: Pochi point pose + disclosure note + full-width guidance card.
+ * Card spans x=60..1020 for visual symmetry, while right padding keeps
+ * all text clear of the IG/Threads right-side action column (x<900).
  */
 export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   text,
@@ -38,13 +39,13 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   const scale = isStill ? 1 : interpolate(frame, [0, 75], [1, 1.03], clamp);
   const pochiY = interpolate(pop, [0, 1], [56, 0]);
 
-  // Preserve original punctuation; shrink to fit inside 840px card (760px inner).
+  // Fit inside safe text width (960 - 44 left - 130 right = 786px).
   const lines = text.match(/[^。]+。?/g)?.filter(Boolean) ?? [text];
   const emWidth = (s: string) =>
     [...s].reduce((acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55), 0);
   const fontSize = Math.min(
     40,
-    Math.floor(740 / Math.max(...lines.map(emWidth))),
+    Math.floor(760 / Math.max(...lines.map(emWidth))),
   );
 
   return (
@@ -52,9 +53,9 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
       <div
         style={{
           position: 'absolute',
-          left: 60,
+          left: 0,
           top: 224,
-          width: 840,
+          width: 1080,
           display: 'flex',
           justifyContent: 'center',
         }}
@@ -62,7 +63,7 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
         <Img
           src={staticFile('pochi-point.webp')}
           style={{
-            width: 720,
+            width: 740,
             height: 890,
             objectFit: 'contain',
             borderRadius: 34,
@@ -81,10 +82,10 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
           position: 'absolute',
           left: 60,
           top: 1176,
-          width: 840,
+          width: 960,
           backgroundColor: NAVY,
           borderRadius: 30,
-          padding: '30px 38px',
+          padding: '30px 130px 30px 44px',
           boxShadow: '0 14px 32px rgba(23,43,74,0.3)',
           boxSizing: 'border-box',
           textAlign: 'center',
