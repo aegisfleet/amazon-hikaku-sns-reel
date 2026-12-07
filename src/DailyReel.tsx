@@ -33,8 +33,8 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
   const enter = spring({
     frame,
     fps,
-    config: {damping: 16, stiffness: 180},
-    durationInFrames: 18,
+    config: {damping: 20, stiffness: 190},
+    durationInFrames: 14,
   });
   return (
     <AbsoluteFill>
@@ -45,7 +45,7 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
           top: 175,
           width: 1080,
           transformOrigin: 'top center',
-          transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px) scale(${interpolate(enter, [0, 1], [0.94, 0.95])})`,
+          transform: `translateY(${interpolate(enter, [0, 1], [16, 0])}px) scale(0.95)`,
         }}
       >
         <CoverCard product={props} zoom={zoom} />
@@ -55,14 +55,15 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
         appearAt={timing.narrationStartFrame}
         narrationFrames={timing.narrationFrames}
         top={1468}
+        width={880}
       />
     </AbsoluteFill>
   );
 };
 
 /**
- * Daily reel: active motion from frame 0, narration-synced duration & telop,
- * diagonal cut-in wipe to closing.
+ * Daily reel: conclusion-first from frame 0, narration-synced duration &
+ * telop highlight, crisp 8-frame cut-in slash to closing.
  */
 export const DailyReel: React.FC<DailyReelProps> = (props) => {
   useLoadFonts();
@@ -70,12 +71,12 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
   const frame = useCurrentFrame();
   // Muted-viewing story position: 結論 (hook) → 理由 → 詳細 (closing).
   const activeStep =
-    frame < timing.narrationStartFrame + 24
+    frame < timing.narrationStartFrame + 20
       ? 0
       : frame < timing.mainFrames
         ? 1
         : 2;
-  const wipeStart = Math.max(0, timing.mainFrames - 7);
+  const wipeStart = Math.max(0, timing.mainFrames - 4);
 
   return (
     <AnimatedStripeBackground>
@@ -85,8 +86,8 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
       <Sequence from={timing.mainFrames} durationInFrames={timing.closingFrames}>
         <Closing text="詳しい調査はプロフィールのリンクから" />
       </Sequence>
-      <Sequence from={wipeStart} durationInFrames={14}>
-        <CutInWipe label="詳しく見る！" durationFrames={14} />
+      <Sequence from={wipeStart} durationInFrames={8}>
+        <CutInWipe durationFrames={8} />
       </Sequence>
       {props.narration ? (
         <Sequence from={timing.narrationStartFrame}>

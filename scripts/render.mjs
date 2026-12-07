@@ -2,8 +2,10 @@
 /**
  * Render helper for cron workers.
  *
- *   node scripts/render.mjs --comp DailyReel --props props.json --out out.mp4
- *   node scripts/render.mjs --comp WeeklyReel --props weekly.json --out out.mp4
+ *   node scripts/render.mjs --comp DailyReel   --props props.json  --out out.mp4
+ *   node scripts/render.mjs --comp WeeklyReel  --props weekly.json --out out.mp4
+ *   node scripts/render.mjs --comp DailyCover  --props props.json  --out cover.png
+ *   node scripts/render.mjs --comp WeeklyCover --props weekly.json --out cover.png
  *
  * Asset fields in the props JSON (illustration / narration / bgm /
  * products[].illustration / narrationSegments[]) may be absolute paths or
@@ -21,6 +23,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stagedDir = path.join(root, 'public', 'staged');
+const STILL_COMPS = new Set(['DailyCover', 'WeeklyCover']);
 
 const args = process.argv.slice(2);
 const getArg = (name) => {
@@ -32,7 +35,7 @@ const propsPath = getArg('props');
 const outPath = getArg('out');
 if (!comp || !propsPath || !outPath) {
   console.error(
-    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel --props <props.json> --out <out.mp4>',
+    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover --props <props.json> --out <out.mp4|out.png>',
   );
   process.exit(1);
 }
@@ -78,9 +81,11 @@ const probeSeconds = (stagedName) => {
   }
 };
 
+const isStill = STILL_COMPS.has(comp);
+
 if (props.illustration) props.illustration = stage(props.illustration);
 if (props.bgm) props.bgm = stage(props.bgm);
-if (props.narration) {
+if (!isStill && props.narration) {
   props.narration = stage(props.narration);
   const seconds = probeSeconds(props.narration);
   if (seconds && seconds > 0) {
@@ -101,11 +106,20 @@ if (Array.isArray(props.products)) {
     if (p.illustration) p.illustration = stage(p.illustration);
   }
 }
-if (Array.isArray(props.narrationSegments)) {
+if (!isStill && Array.isArray(props.narrationSegments)) {
   props.narrationSegments = props.narrationSegments.map(stage);
   if (!props.segmentDurations) {
     props.segmentDurations = props.narrationSegments.map((name) =>
       name ? probeSeconds(name) : null,
+    );
+  }
+  const totalNarration = props.segmentDurations.reduce(
+    (sum, s) => sum + (typeof s === 'number' ? s : 0),
+    0,
+  );
+  if (totalNarration > 26) {
+    console.warn(
+      `[warn] Weekly narration total is ${totalNarration.toFixed(1)}s (>26s); reel may exceed the 30s soft target.`,
     );
   }
 }
@@ -115,16 +129,16 @@ fs.writeFileSync(tmpProps, JSON.stringify(props));
 const outAbs = path.resolve(outPath);
 fs.mkdirSync(path.dirname(outAbs), {recursive: true});
 
-const result = spawnSync(
-  'npx',
-  [
-    'remotion', 'render', 'src/index.ts', comp, outAbs,
-    `--props=${tmpProps}`,
-    '--codec=h264',
-    '--crf=18',
-  ],
-  {cwd: root, stdio: 'inherit'},
-);
+const remotionArgs = isStill
+  ? ['remotion', 'still', 'src/index.ts', comp, outAbs, `--props=${tmpProps}`]
+  : [
+      'remotion', 'render', 'src/index.ts', comp, outAbs,
+      `--props=${tmpProps}`,
+      '--codec=h264',
+      '--crf=18',
+    ];
+
+const result = spawnSync('npx', remotionArgs, {cwd: root, stdio: 'inherit'});
 fs.rmSync(tmpProps, {force: true});
 if (result.status !== 0) {
   console.error(`Render failed (exit ${result.status})`);

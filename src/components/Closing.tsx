@@ -9,7 +9,7 @@ import {
 } from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, SITE_NAME, WHITE} from '../theme';
 
-/** Closing: Bouncy Pochi point pose + animated guidance text + site name. */
+/** Closing: Pochi point pose + guidance text + site name. */
 export const Closing: React.FC<{text: string}> = ({text}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -21,14 +21,12 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
   const pop = spring({
     frame,
     fps,
-    config: {damping: 14, stiffness: 180, mass: 0.8},
-    durationInFrames: 20,
+    config: {damping: 16, stiffness: 180, mass: 0.8},
+    durationInFrames: 18,
   });
   const opacity = interpolate(frame, [0, 8], [0, 1], clamp);
-  const scale = interpolate(pop, [0, 1], [0.92, 1.02]);
-  const pochiY = interpolate(pop, [0, 1], [80, 0]);
-  const pochiHop = -Math.abs(Math.sin(frame / 7)) * 14;
-  const pochiTilt = Math.sin(frame / 14) * 1.5;
+  const scale = interpolate(frame, [0, 75], [1, 1.03], clamp);
+  const pochiY = interpolate(pop, [0, 1], [56, 0]);
 
   // Preserve original punctuation; shrink to fit the longest line.
   const lines = text.match(/[^。]+。?/g)?.filter(Boolean) ?? [text];
@@ -38,7 +36,6 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
     44,
     Math.floor(840 / Math.max(...lines.map(emWidth))),
   );
-  const arrowPulse = Math.abs(Math.sin(frame / 6)) * 10;
 
   return (
     <div style={{position: 'absolute', inset: 0, opacity}}>
@@ -60,9 +57,9 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
             objectFit: 'contain',
             borderRadius: 36,
             border: `5px solid ${NAVY}`,
-            boxShadow: '0 14px 32px rgba(23,43,74,0.25)',
+            boxShadow: '0 14px 32px rgba(23,43,74,0.24)',
             boxSizing: 'border-box',
-            transform: `translateY(${pochiY + pochiHop}px) scale(${scale}) rotate(${pochiTilt}deg)`,
+            transform: `translateY(${pochiY}px) scale(${scale})`,
           }}
         />
       </div>
@@ -75,10 +72,10 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
           backgroundColor: NAVY,
           borderRadius: 32,
           padding: '34px 44px',
-          boxShadow: '0 14px 32px rgba(23,43,74,0.32)',
+          boxShadow: '0 14px 32px rgba(23,43,74,0.3)',
           boxSizing: 'border-box',
           textAlign: 'center',
-          transform: `translateY(${interpolate(frame, [4, 18], [44, 0], clamp)}px)`,
+          transform: `translateY(${interpolate(frame, [4, 16], [36, 0], clamp)}px)`,
           opacity: interpolate(frame, [4, 14], [0, 1], clamp),
         }}
       >
@@ -95,8 +92,8 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
             <div
               key={i}
               style={{
-                transform: `translateY(${interpolate(frame, [10 + i * 7, 22 + i * 7], [18, 0], clamp)}px)`,
-                opacity: interpolate(frame, [10 + i * 7, 20 + i * 7], [0, 1], clamp),
+                transform: `translateY(${interpolate(frame, [10 + i * 6, 20 + i * 6], [14, 0], clamp)}px)`,
+                opacity: interpolate(frame, [10 + i * 6, 18 + i * 6], [0, 1], clamp),
               }}
             >
               {line}
@@ -110,7 +107,7 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
             borderRadius: 3,
             backgroundColor: GOLD,
             margin: '18px auto 0',
-            width: `${interpolate(frame, [20, 40], [0, 66], clamp)}%`,
+            width: `${interpolate(frame, [18, 36], [0, 66], clamp)}%`,
           }}
         />
         <div
@@ -120,21 +117,9 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
             fontWeight: 800,
             fontSize: 38,
             marginTop: 18,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 12,
           }}
         >
-          <span>{SITE_NAME}</span>
-          <span
-            style={{
-              display: 'inline-block',
-              transform: `translateX(${arrowPulse}px)`,
-            }}
-          >
-            ▶
-          </span>
+          {SITE_NAME} ▶
         </div>
       </div>
     </div>

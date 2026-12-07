@@ -39,17 +39,17 @@ const ProductSegment: React.FC<{
   const enter = spring({
     frame,
     fps,
-    config: {damping: 16, stiffness: 180},
-    durationInFrames: 18,
+    config: {damping: 20, stiffness: 190},
+    durationInFrames: 14,
   });
   const pipIn = spring({
-    frame: frame - 6,
+    frame: frame - 4,
     fps,
-    config: {damping: 13, stiffness: 190, mass: 0.75},
-    durationInFrames: 20,
+    config: {damping: 16, stiffness: 190, mass: 0.75},
+    durationInFrames: 18,
   });
-  const pipBounce = Math.sin(frame / 7) * 8;
-  const pipTilt = Math.sin(frame / 14) * 2.5;
+  // Gentle breathing motion to stay within the motion budget
+  const pipBreath = Math.sin(frame / 14) * 3;
 
   return (
     <AbsoluteFill>
@@ -60,7 +60,7 @@ const ProductSegment: React.FC<{
           top: 175,
           width: 1080,
           transformOrigin: 'top center',
-          transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px) scale(${interpolate(enter, [0, 1], [0.93, 0.94])})`,
+          transform: `translateY(${interpolate(enter, [0, 1], [16, 0])}px) scale(0.94)`,
         }}
       >
         <CoverCard product={product} zoom={zoom} />
@@ -71,24 +71,24 @@ const ProductSegment: React.FC<{
         appearAt={WEEKLY_NARRATION_OFFSET}
         narrationFrames={narrationFrames}
         top={1460}
-        width={700}
+        width={660}
       />
-      {/* Pochi picture-in-picture, raised above bottom-right Reels UI */}
+      {/* Pochi picture-in-picture, inset from bottom-right Reels action column */}
       <Img
         src={staticFile(pose)}
         style={{
           position: 'absolute',
-          right: 48,
-          bottom: 180,
-          width: 224,
-          height: 280,
+          right: 132,
+          bottom: 185,
+          width: 200,
+          height: 250,
           objectFit: 'contain',
           borderRadius: 24,
           border: `4px solid ${NAVY}`,
           boxSizing: 'border-box',
-          filter: 'drop-shadow(0 8px 16px rgba(23,43,74,0.35))',
-          transform: `translateY(${interpolate(pipIn, [0, 1], [64, 0]) + pipBounce}px) rotate(${pipTilt}deg)`,
-          opacity: interpolate(frame, [6, 16], [0, 1], {
+          filter: 'drop-shadow(0 8px 16px rgba(23,43,74,0.3))',
+          transform: `translateY(${interpolate(pipIn, [0, 1], [44, 0]) + pipBreath}px)`,
+          opacity: interpolate(frame, [4, 12], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
           }),
@@ -99,8 +99,9 @@ const ProductSegment: React.FC<{
 };
 
 /**
- * Weekly reel: best-N lineup hook with spotlight cycle, cut-in wipes between
- * ranks, narration-synced telops, and bouncy closing.
+ * Weekly reel: best-N lineup hook, crisp 8-frame slash transitions between
+ * ranks (without redundant rank text), narration-synced telop highlights,
+ * and 30s soft total duration ceiling.
  */
 export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
   useLoadFonts();
@@ -153,21 +154,18 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
         <Closing text="詳しい調査はプロフィールのリンクから。毎週土曜に調査ベスト5を投稿中、フォローしてね" />
       </Sequence>
 
-      {/* Diagonal cut-in wipes between segments */}
-      {props.products.map((p, i) => (
+      {/* Lightweight 8-frame slash accents at segment boundaries */}
+      {props.products.map((_, i) => (
         <Sequence
           key={`wipe-${i}`}
-          from={Math.max(0, productFrom[i] - 7)}
-          durationInFrames={14}
+          from={Math.max(0, productFrom[i] - 4)}
+          durationInFrames={8}
         >
-          <CutInWipe
-            label={`第${p.rank ?? i + 1}位！`}
-            durationFrames={14}
-          />
+          <CutInWipe durationFrames={8} />
         </Sequence>
       ))}
-      <Sequence from={Math.max(0, closingFrom - 7)} durationInFrames={14}>
-        <CutInWipe label="まとめ" durationFrames={14} />
+      <Sequence from={Math.max(0, closingFrom - 4)} durationInFrames={8}>
+        <CutInWipe durationFrames={8} />
       </Sequence>
 
       {narrationAt(0, hookFrom)}
