@@ -9,31 +9,19 @@ import {
 import {FONT_FAMILY, GOLD, NAVY, WHITE} from '../theme';
 import {AudioWaveBars} from './Motion';
 
-/** Split the reason into phrase chunks for sequential highlight. */
-const splitChunks = (text: string): string[] => {
-  const parts = text.match(/[^、・。]+[、・。]?/g) ?? [text];
-  if (parts.length > 1) return parts;
-  const chars = [...text];
-  const n = Math.min(4, Math.max(2, Math.ceil(chars.length / 8)));
-  const size = Math.ceil(chars.length / n);
-  return Array.from({length: n}, (_, i) =>
-    chars.slice(i * size, (i + 1) * size).join(''),
-  ).filter(Boolean);
-};
-
 /**
  * Reason telop optimized for muted viewing, narration sync, and balanced framing:
  * - Symmetrical padding keeps typography visually clean and centered within
  *   the card rhythm without awkward lopsided spacing.
- * - Full reason text becomes 100% crisp white within ~0.6s; only the gold
- *   highlight, underline, audio equalizer bars, and slim bottom progress bar
- *   track `narrationFrames`.
+ * - Full reason text becomes 100% crisp white within ~0.5s.
+ * - Smooth left-to-right karaoke-style gradient sweep (GOLD -> WHITE) tracks
+ *   `narrationFrames` across wrapped lines without awkward mid-word splits.
  */
 export const Telop: React.FC<{
   text: string;
   /** Frame within the segment when the telop appears / narration starts. */
   appearAt?: number;
-  /** Duration of narration in frames; highlight paces evenly across this span. */
+  /** Duration of narration in frames; gradient sweep paces evenly across this span. */
   narrationFrames?: number;
   top?: number;
   width?: number;
@@ -64,28 +52,29 @@ export const Telop: React.FC<{
             ? 36
             : 38
           : 44;
-  const chunks = splitChunks(text);
+  const chars = [...text];
   const rawFrame = useCurrentFrame();
-  const frame = isStill ? appearAt + 30 : rawFrame;
+  const frame = isStill ? appearAt + Math.round(narrationFrames * 0.45) : rawFrame;
   const {fps} = useVideoConfig();
   const clamp = {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   } as const;
 
-  const progress = spring({
-    frame: frame - appearAt + 2,
-    fps,
-    config: {damping: 20, stiffness: 190},
-    durationInFrames: 14,
-  });
+  const progress = isStill
+    ? 1
+    : spring({
+        frame: frame - appearAt + 2,
+        fps,
+        config: {damping: 20, stiffness: 190},
+        durationInFrames: 14,
+      });
   const translateY = interpolate(progress, [0, 1], [44, 0]);
   const opacity = isStill
     ? 1
     : interpolate(frame, [appearAt - 2, appearAt + 6], [0, 1], clamp);
 
-  const safeSpan = Math.max(chunks.length * 14, narrationFrames);
-  const perChunk = safeSpan / chunks.length;
+  const safeSpan = Math.max(30, narrationFrames);
   const narrationProgress = interpolate(
     frame,
     [appearAt, appearAt + safeSpan],
@@ -93,6 +82,9 @@ export const Telop: React.FC<{
     clamp,
   );
   const isSpeaking = !isStill && narrationProgress > 0 && narrationProgress < 1;
+  // Smooth gradient sweep head from before char 0 to past last char
+  const sweepHead = interpolate(narrationProgress, [0, 1], [-0.08, 1.14], clamp);
+  const gradientWidth = 0.18;
 
   return (
     <div
@@ -149,47 +141,16 @@ export const Telop: React.FC<{
             lineHeight: 1.34,
           }}
         >
-          {chunks.map((chunk, i) => {
-            const start = appearAt + i * perChunk;
-            const end = start + perChunk;
-            const isActive = frame >= start && frame < end;
-            // Full text is readable within ~0.6s (staggered 3f per chunk)
-            const revealStart = appearAt + i * 3;
-            const chunkOpacity = interpolate(
-              frame,
-              [revealStart, revealStart + 8],
-              [0.65, 1],
-              clamp,
+          {chars.map((ch, i) => {
+            const pos = chars.length <= 1 ? 0 : i / (chars.length - 1);
+            const color = interpolateColors(
+              pos,
+              [sweepHead - gradientWidth, sweepHead],
+              [GOLD, WHITE],
             );
-            const chunkPop = spring({
-              frame: frame - start,
-              fps,
-              config: {damping: 16, stiffness: 200, mass: 0.7},
-              durationInFrames: 12,
-            });
-            const chunkY = isActive
-              ? interpolate(chunkPop, [0, 1], [3, -2])
-              : 0;
-            const color = isActive
-              ? GOLD
-              : frame >= end
-                ? interpolateColors(frame, [end, end + 8], [GOLD, WHITE])
-                : WHITE;
             return (
-              <span
-                key={i}
-                style={{
-                  display: 'inline-block',
-                  opacity: chunkOpacity,
-                  transform: `translateY(${chunkY}px)`,
-                  color,
-                  textDecoration: isActive ? 'underline' : 'none',
-                  textDecorationColor: GOLD,
-                  textDecorationThickness: 4,
-                  textUnderlineOffset: 6,
-                }}
-              >
-                {chunk}
+              <span key={i} style={{color}}>
+                {ch}
               </span>
             );
           })}

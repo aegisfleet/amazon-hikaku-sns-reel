@@ -12,17 +12,6 @@ import {ProductProps} from '../types';
 import {FONT_FAMILY, GOLD, NAVY, RED, WHITE} from '../theme';
 import {AudioWaveBars, DisclaimerNote, KineticWatermark} from './Motion';
 
-const splitChunks = (text: string): string[] => {
-  const parts = text.match(/[^、・。]+[、・。]?/g) ?? [text];
-  if (parts.length > 1) return parts;
-  const chars = [...text];
-  const n = Math.min(4, Math.max(2, Math.ceil(chars.length / 8)));
-  const size = Math.ceil(chars.length / n);
-  return Array.from({length: n}, (_, i) =>
-    chars.slice(i * size, (i + 1) * size).join(''),
-  ).filter(Boolean);
-};
-
 /**
  * Act 3 (Honest Caveat / Comparison Perspective):
  * Builds credibility by surfacing a real limitation or trade-off, creating a
@@ -44,7 +33,7 @@ export const CautionScene: React.FC<{
 }) => {
   const rawFrame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const frame = isStill ? appearAt + 24 : rawFrame;
+  const frame = isStill ? appearAt + Math.round(narrationFrames * 0.45) : rawFrame;
   const clamp = {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -65,9 +54,8 @@ export const CautionScene: React.FC<{
       : 0;
   const cardTiltX = isStill ? 0 : interpolate(pop, [0, 1], [14, 0]);
 
-  const chunks = splitChunks(caution);
-  const safeSpan = Math.max(chunks.length * 14, narrationFrames);
-  const perChunk = safeSpan / chunks.length;
+  const chars = [...caution];
+  const safeSpan = Math.max(30, narrationFrames);
   const narrationProgress = interpolate(
     frame,
     [appearAt, appearAt + safeSpan],
@@ -75,8 +63,10 @@ export const CautionScene: React.FC<{
     clamp,
   );
   const isSpeaking = !isStill && narrationProgress > 0 && narrationProgress < 1;
+  const sweepHead = interpolate(narrationProgress, [0, 1], [-0.08, 1.14], clamp);
+  const gradientWidth = 0.18;
 
-  const em = [...caution].reduce(
+  const em = chars.reduce(
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
     0,
   );
@@ -196,7 +186,7 @@ export const CautionScene: React.FC<{
 
       <DisclaimerNote top={1004} />
 
-      {/* Honest caveat card (symmetrical, hazard top accent bar, 3D perspective entrance) */}
+      {/* Honest caveat card (symmetrical, hazard top accent bar, smooth gradient sweep) */}
       <div
         style={{
           position: 'absolute',
@@ -234,28 +224,16 @@ export const CautionScene: React.FC<{
             lineHeight: 1.42,
           }}
         >
-          {chunks.map((chunk, i) => {
-            const start = appearAt + i * perChunk;
-            const end = start + perChunk;
-            const isActive = frame >= start && frame < end;
-            const color = isActive
-              ? GOLD
-              : frame >= end
-                ? interpolateColors(frame, [end, end + 8], [GOLD, WHITE])
-                : WHITE;
+          {chars.map((ch, i) => {
+            const pos = chars.length <= 1 ? 0 : i / (chars.length - 1);
+            const color = interpolateColors(
+              pos,
+              [sweepHead - gradientWidth, sweepHead],
+              [GOLD, WHITE],
+            );
             return (
-              <span
-                key={i}
-                style={{
-                  display: 'inline-block',
-                  color,
-                  textDecoration: isActive ? 'underline' : 'none',
-                  textDecorationColor: GOLD,
-                  textDecorationThickness: 4,
-                  textUnderlineOffset: 6,
-                }}
-              >
-                {chunk}
+              <span key={i} style={{color}}>
+                {ch}
               </span>
             );
           })}

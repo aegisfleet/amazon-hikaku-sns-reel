@@ -143,7 +143,6 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
 
   const rank1Index = props.products.findIndex((p, i) => (p.rank ?? i + 1) === 1);
   const rank1From = rank1Index >= 0 ? productFrom[rank1Index] : undefined;
-  const bgmBreaks = rank1From && rank1From > 16 ? [rank1From] : [];
   const shakeTriggers = [
     hookFrom + 2,
     ...(rank1From ? [rank1From + 6] : []),
@@ -238,7 +237,7 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
       {narrationAt(0, hookFrom)}
       {props.products.map((_, i) => narrationAt(i + 1, productFrom[i]))}
       {narrationAt(props.products.length + 1, closingFrom)}
-      <Bgm src={props.bgm} breaks={bgmBreaks} />
+      <Bgm src={props.bgm} />
       <ShineSweep />
     </AnimatedStripeBackground>
   );

@@ -174,7 +174,6 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
   }
   wipes.push({at: closingFrom});
 
-  const bgmBreaks = resolved.hasHook && mainFrom > 16 ? [mainFrom] : [];
   const shakeTriggers = [
     ...(resolved.hasHook ? [hookFrom + 8] : []),
     mainFrom + 6,
@@ -271,7 +270,7 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
         </Sequence>
       ) : null}
 
-      <Bgm src={props.bgm} breaks={bgmBreaks} />
+      <Bgm src={props.bgm} />
       <ShineSweep />
       <ProgressSteps steps={steps} active={activeStep} />
     </AnimatedStripeBackground>
