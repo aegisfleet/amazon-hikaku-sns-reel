@@ -2,12 +2,14 @@
 /**
  * Render helper for cron workers.
  *
- *   node scripts/render.mjs --comp DailyReel      --props props.json  --out out.mp4
- *   node scripts/render.mjs --comp WeeklyReel     --props weekly.json --out out.mp4
- *   node scripts/render.mjs --comp DailyCover     --props props.json  --out cover.png
- *   node scripts/render.mjs --comp WeeklyCover    --props weekly.json --out cover.png
- *   node scripts/render.mjs --comp SafeZoneDaily  --props props.json  --out qa-daily.png
- *   node scripts/render.mjs --comp SafeZoneWeekly --props weekly.json --out qa-weekly.png
+ *   node scripts/render.mjs --comp DailyReel          --props props.json  --out out.mp4
+ *   node scripts/render.mjs --comp WeeklyReel         --props weekly.json --out out.mp4
+ *   node scripts/render.mjs --comp DailyCover         --props props.json  --out cover.png
+ *   node scripts/render.mjs --comp WeeklyCover        --props weekly.json --out cover.png
+ *   node scripts/render.mjs --comp SafeZoneDaily      --props props.json  --out qa-daily.png
+ *   node scripts/render.mjs --comp SafeZoneWeekly     --props weekly.json --out qa-weekly.png
+ *   node scripts/render.mjs --comp SafeZoneWeeklyHook --props weekly.json --out qa-hook.png
+ *   node scripts/render.mjs --comp SafeZoneClosing    --props props.json  --out qa-closing.png
  *
  * Options:
  *   --max-seconds <num>   WeeklyReel duration ceiling in seconds (default: 30)
@@ -20,15 +22,24 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const stagedDir = path.join(root, 'public', 'staged');
+const publicDir = path.join(root, 'public');
+const stagedDir = path.join(publicDir, 'staged');
 const STILL_COMPS = new Set([
   'DailyCover',
   'WeeklyCover',
   'SafeZoneDaily',
   'SafeZoneWeekly',
+  'SafeZoneWeeklyHook',
+  'SafeZoneClosing',
 ]);
 const DAILY_COMPS = new Set(['DailyReel', 'DailyCover', 'SafeZoneDaily']);
-const WEEKLY_COMPS = new Set(['WeeklyReel', 'WeeklyCover', 'SafeZoneWeekly']);
+const WEEKLY_COMPS = new Set([
+  'WeeklyReel',
+  'WeeklyCover',
+  'SafeZoneWeekly',
+  'SafeZoneWeeklyHook',
+]);
+const PRICE_RE = /^(?:\d{1,3}(?:,\d{3})+|\d+)$/;
 
 const args = process.argv.slice(2);
 const getArg = (name) => {
@@ -43,17 +54,32 @@ const outPath = getArg('out');
 const maxWeeklySeconds = Number(getArg('max-seconds') ?? 30);
 const allowOverBudget = hasFlag('allow-over-budget');
 
-if (!comp || !propsPath || !outPath) {
+if (!comp || !outPath || (!propsPath && comp !== 'SafeZoneClosing')) {
   console.error(
-    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneWeekly --props <props.json> --out <out.mp4|out.png> [--max-seconds 30] [--allow-over-budget]',
+    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneWeekly|SafeZoneWeeklyHook|SafeZoneClosing --props <props.json> --out <out.mp4|out.png> [--max-seconds 30] [--allow-over-budget]',
   );
   process.exit(1);
 }
 
-const propsAbs = path.resolve(propsPath);
-const props = JSON.parse(fs.readFileSync(propsAbs, 'utf8'));
+const propsAbs = propsPath ? path.resolve(propsPath) : null;
+const props = propsAbs ? JSON.parse(fs.readFileSync(propsAbs, 'utf8')) : {};
 
-/** Fail fast on invalid props before spawning Chromium/Remotion. */
+const resolveAssetFile = (value) => {
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
+  const candidates = [
+    value,
+    ...(propsAbs ? [path.resolve(path.dirname(propsAbs), value)] : []),
+    path.resolve(process.cwd(), value),
+    path.join(publicDir, value),
+  ];
+  return (
+    candidates.find(
+      (c) => path.isAbsolute(c) && fs.existsSync(c) && fs.statSync(c).isFile(),
+    ) ?? null
+  );
+};
+
+/** Fail fast on invalid props or missing assets before spawning Remotion. */
 const validateProduct = (p, label) => {
   const errors = [];
   if (!p || typeof p !== 'object') return [`${label}: must be an object`];
@@ -62,35 +88,85 @@ const validateProduct = (p, label) => {
       errors.push(`${label}.${key}: required non-empty string`);
     }
   }
-  if (typeof p.score !== 'number' || !Number.isFinite(p.score) || p.score < 0 || p.score > 100) {
+  if (
+    typeof p.score !== 'number' ||
+    !Number.isFinite(p.score) ||
+    p.score < 0 ||
+    p.score > 100
+  ) {
     errors.push(`${label}.score: must be a number in 0..100 (got ${p.score})`);
   }
-  if (typeof p.price === 'string' && /[円¥]/.test(p.price)) {
-    errors.push(`${label}.price: pass comma-formatted digits only without 円/¥ (got "${p.price}")`);
+  if (typeof p.price === 'string' && !PRICE_RE.test(p.price.trim())) {
+    errors.push(
+      `${label}.price: must be comma-formatted digits only, e.g. "28,709" (got "${p.price}")`,
+    );
+  }
+  if (typeof p.illustration === 'string' && !resolveAssetFile(p.illustration)) {
+    errors.push(`${label}.illustration: asset file not found ("${p.illustration}")`);
   }
   return errors;
 };
 
 const validateProps = () => {
   const errors = [];
+  if (comp === 'SafeZoneClosing') {
+    return;
+  }
   if (DAILY_COMPS.has(comp)) {
     errors.push(...validateProduct(props, 'props'));
+    if (props.narration && !resolveAssetFile(props.narration)) {
+      errors.push(`props.narration: audio file not found ("${props.narration}")`);
+    }
   } else if (WEEKLY_COMPS.has(comp)) {
-    if (typeof props.periodLabel !== 'string' || props.periodLabel.trim().length === 0) {
+    if (
+      typeof props.periodLabel !== 'string' ||
+      props.periodLabel.trim().length === 0
+    ) {
       errors.push('props.periodLabel: required non-empty string');
     }
-    if (!Array.isArray(props.products) || props.products.length === 0 || props.products.length > 5) {
+    if (
+      !Array.isArray(props.products) ||
+      props.products.length === 0 ||
+      props.products.length > 5
+    ) {
       errors.push('props.products: required array of 1..5 products');
     } else {
+      const seenRanks = new Set();
       props.products.forEach((p, i) => {
         errors.push(...validateProduct(p, `props.products[${i}]`));
+        const rank = p?.rank ?? i + 1;
+        if (!Number.isInteger(rank) || rank < 1) {
+          errors.push(`props.products[${i}].rank: must be a positive integer (got ${rank})`);
+        } else if (seenRanks.has(rank)) {
+          errors.push(`props.products[${i}].rank: duplicate rank ${rank}`);
+        } else {
+          seenRanks.add(rank);
+        }
       });
+      if (Array.isArray(props.narrationSegments)) {
+        const expected = props.products.length + 2;
+        if (props.narrationSegments.length !== expected) {
+          errors.push(
+            `props.narrationSegments: expected ${expected} entries [hook, product1..${props.products.length}, closing] (got ${props.narrationSegments.length})`,
+          );
+        }
+        props.narrationSegments.forEach((seg, i) => {
+          if (seg && !resolveAssetFile(seg)) {
+            errors.push(`props.narrationSegments[${i}]: audio file not found ("${seg}")`);
+          }
+        });
+      }
     }
   } else {
     errors.push(`Unknown composition: ${comp}`);
   }
+  if (props.bgm && !resolveAssetFile(props.bgm)) {
+    errors.push(`props.bgm: audio file not found ("${props.bgm}")`);
+  }
   if (errors.length > 0) {
-    console.error('Props validation failed:\n' + errors.map((e) => `  - ${e}`).join('\n'));
+    console.error(
+      'Props validation failed:\n' + errors.map((e) => `  - ${e}`).join('\n'),
+    );
     process.exit(1);
   }
 };
@@ -103,13 +179,13 @@ const stage = (value) => {
   if (typeof value !== 'string' || value.length === 0) return value;
   const candidates = [
     value,
-    path.resolve(path.dirname(propsAbs), value),
+    ...(propsAbs ? [path.resolve(path.dirname(propsAbs), value)] : []),
     path.resolve(process.cwd(), value),
   ];
   const found = candidates.find(
     (c) => path.isAbsolute(c) && fs.existsSync(c) && fs.statSync(c).isFile(),
   );
-  if (!found) return value; // assume it already lives in public/
+  if (!found) return value; // already in public/
   const hash = createHash('sha1').update(found).digest('hex').slice(0, 8);
   const name = `${hash}-${path.basename(found)}`;
   fs.copyFileSync(found, path.join(stagedDir, name));
@@ -118,7 +194,7 @@ const stage = (value) => {
 
 const probeSeconds = (stagedName) => {
   try {
-    const file = path.join(root, 'public', stagedName);
+    const file = path.join(publicDir, stagedName);
     const out = execFileSync(
       'ffprobe',
       [
@@ -178,16 +254,15 @@ if (props.illustration) props.illustration = stage(props.illustration);
 if (props.bgm) props.bgm = stage(props.bgm);
 if (!isStill && props.narration) {
   props.narration = stage(props.narration);
+  // Always probe actual audio so stale narrationSeconds cannot drift
   const seconds = probeSeconds(props.narration);
   if (seconds && seconds > 0) {
     props.narrationSeconds = seconds;
-    if (!props.durationInFrames) {
-      const mainFrames = Math.max(
-        Math.round(4.0 * 30),
-        10 + Math.ceil(seconds * 30) + Math.round(0.7 * 30),
-      );
-      props.durationInFrames = mainFrames + Math.round(2.5 * 30);
-    }
+    const mainFrames = Math.max(
+      Math.round(4.0 * 30),
+      10 + Math.ceil(seconds * 30) + Math.round(0.7 * 30),
+    );
+    props.durationInFrames = mainFrames + Math.round(2.5 * 30);
   }
 }
 if (Array.isArray(props.products)) {
@@ -197,11 +272,10 @@ if (Array.isArray(props.products)) {
 }
 if (!isStill && Array.isArray(props.narrationSegments)) {
   props.narrationSegments = props.narrationSegments.map(stage);
-  if (!props.segmentDurations) {
-    props.segmentDurations = props.narrationSegments.map((name) =>
-      name ? probeSeconds(name) : null,
-    );
-  }
+  // Always re-probe actual audio segments to prevent stale segmentDurations drift
+  props.segmentDurations = props.narrationSegments.map((name, i) =>
+    name ? probeSeconds(name) : (props.segmentDurations?.[i] ?? null),
+  );
 }
 
 if (comp === 'WeeklyReel') {

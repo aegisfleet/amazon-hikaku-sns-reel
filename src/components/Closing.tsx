@@ -8,33 +8,43 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, SITE_NAME, WHITE} from '../theme';
+import {DisclaimerNote} from './Motion';
 
-/** Closing: Pochi point pose + guidance text + site name. */
-export const Closing: React.FC<{text: string}> = ({text}) => {
-  const frame = useCurrentFrame();
+/**
+ * Closing: Pochi point pose + disclosure note + guidance text + site name.
+ * Fits strictly inside IG/Threads safe zones (y=170..1555, x<=900).
+ */
+export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
+  text,
+  isStill = false,
+}) => {
+  const rawFrame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const frame = isStill ? 45 : rawFrame;
   const clamp = {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   } as const;
 
-  const pop = spring({
-    frame,
-    fps,
-    config: {damping: 16, stiffness: 180, mass: 0.8},
-    durationInFrames: 18,
-  });
-  const opacity = interpolate(frame, [0, 8], [0, 1], clamp);
-  const scale = interpolate(frame, [0, 75], [1, 1.03], clamp);
+  const pop = isStill
+    ? 1
+    : spring({
+        frame,
+        fps,
+        config: {damping: 16, stiffness: 180, mass: 0.8},
+        durationInFrames: 18,
+      });
+  const opacity = isStill ? 1 : interpolate(frame, [0, 8], [0, 1], clamp);
+  const scale = isStill ? 1 : interpolate(frame, [0, 75], [1, 1.03], clamp);
   const pochiY = interpolate(pop, [0, 1], [56, 0]);
 
-  // Preserve original punctuation; shrink to fit the longest line.
+  // Preserve original punctuation; shrink to fit inside 840px card (760px inner).
   const lines = text.match(/[^。]+。?/g)?.filter(Boolean) ?? [text];
   const emWidth = (s: string) =>
     [...s].reduce((acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55), 0);
   const fontSize = Math.min(
-    44,
-    Math.floor(840 / Math.max(...lines.map(emWidth))),
+    40,
+    Math.floor(740 / Math.max(...lines.map(emWidth))),
   );
 
   return (
@@ -42,9 +52,9 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          top: 190,
-          width: 1080,
+          left: 60,
+          top: 224,
+          width: 840,
           display: 'flex',
           justifyContent: 'center',
         }}
@@ -52,10 +62,10 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
         <Img
           src={staticFile('pochi-point.webp')}
           style={{
-            width: 820,
-            height: 1020,
+            width: 720,
+            height: 890,
             objectFit: 'contain',
-            borderRadius: 36,
+            borderRadius: 34,
             border: `5px solid ${NAVY}`,
             boxShadow: '0 14px 32px rgba(23,43,74,0.24)',
             boxSizing: 'border-box',
@@ -63,20 +73,23 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
           }}
         />
       </div>
+
+      <DisclaimerNote top={1142} />
+
       <div
         style={{
           position: 'absolute',
           left: 60,
-          top: 1260,
-          width: 960,
+          top: 1176,
+          width: 840,
           backgroundColor: NAVY,
-          borderRadius: 32,
-          padding: '34px 44px',
+          borderRadius: 30,
+          padding: '30px 38px',
           boxShadow: '0 14px 32px rgba(23,43,74,0.3)',
           boxSizing: 'border-box',
           textAlign: 'center',
-          transform: `translateY(${interpolate(frame, [4, 16], [36, 0], clamp)}px)`,
-          opacity: interpolate(frame, [4, 14], [0, 1], clamp),
+          transform: `translateY(${isStill ? 0 : interpolate(frame, [4, 16], [36, 0], clamp)}px)`,
+          opacity: isStill ? 1 : interpolate(frame, [4, 14], [0, 1], clamp),
         }}
       >
         <div
@@ -92,8 +105,10 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
             <div
               key={i}
               style={{
-                transform: `translateY(${interpolate(frame, [10 + i * 6, 20 + i * 6], [14, 0], clamp)}px)`,
-                opacity: interpolate(frame, [10 + i * 6, 18 + i * 6], [0, 1], clamp),
+                transform: `translateY(${isStill ? 0 : interpolate(frame, [10 + i * 6, 20 + i * 6], [14, 0], clamp)}px)`,
+                opacity: isStill
+                  ? 1
+                  : interpolate(frame, [10 + i * 6, 18 + i * 6], [0, 1], clamp),
               }}
             >
               {line}
@@ -106,8 +121,8 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
             height: 6,
             borderRadius: 3,
             backgroundColor: GOLD,
-            margin: '18px auto 0',
-            width: `${interpolate(frame, [18, 36], [0, 66], clamp)}%`,
+            margin: '16px auto 0',
+            width: `${isStill ? 66 : interpolate(frame, [18, 36], [0, 66], clamp)}%`,
           }}
         />
         <div
@@ -115,8 +130,8 @@ export const Closing: React.FC<{text: string}> = ({text}) => {
             color: GOLD,
             fontFamily: FONT_FAMILY,
             fontWeight: 800,
-            fontSize: 38,
-            marginTop: 18,
+            fontSize: 34,
+            marginTop: 16,
           }}
         >
           {SITE_NAME} ▶

@@ -20,18 +20,22 @@ fonts (M PLUS Rounded 1c Regular/Bold/ExtraBold), `pochi-badge.png`
 ## Render
 
 ```sh
-node scripts/render.mjs --comp DailyReel      --props props-daily.json  --out out/daily.mp4
-node scripts/render.mjs --comp WeeklyReel     --props props-weekly.json --out out/weekly.mp4
-node scripts/render.mjs --comp DailyCover     --props props-daily.json  --out out/daily-cover.png
-node scripts/render.mjs --comp WeeklyCover    --props props-weekly.json --out out/weekly-cover.png
-node scripts/render.mjs --comp SafeZoneDaily  --props props-daily.json  --out out/qa-daily.png
-node scripts/render.mjs --comp SafeZoneWeekly --props props-weekly.json --out out/qa-weekly.png
+node scripts/render.mjs --comp DailyReel          --props props-daily.json  --out out/daily.mp4
+node scripts/render.mjs --comp WeeklyReel         --props props-weekly.json --out out/weekly.mp4
+node scripts/render.mjs --comp DailyCover         --props props-daily.json  --out out/daily-cover.png
+node scripts/render.mjs --comp WeeklyCover        --props props-weekly.json --out out/weekly-cover.png
+node scripts/render.mjs --comp SafeZoneDaily      --props props-daily.json  --out out/qa-daily.png
+node scripts/render.mjs --comp SafeZoneWeekly     --props props-weekly.json --out out/qa-weekly.png
+node scripts/render.mjs --comp SafeZoneWeeklyHook --props props-weekly.json --out out/qa-hook.png
+node scripts/render.mjs --comp SafeZoneClosing    --out out/qa-closing.png
 ```
 
 `scripts/render.mjs` validates props before rendering (required fields,
-`score` in `0..100`, no `円`/`¥` in `price`), stages asset files into
-`public/staged/` (gitignored), probes narration durations with ffprobe,
-enforces the WeeklyReel 30s budget, and runs `remotion render` / `remotion still`.
+`score` in `0..100`, strict comma-formatted digits for `price`, asset file
+existence, unique positive `rank`, and `narrationSegments.length === products.length + 2`),
+stages asset files into `public/staged/` (gitignored), always re-probes real
+audio files with ffprobe to prevent stale `segmentDurations` drift, enforces
+the WeeklyReel 30s budget, and runs `remotion render` / `remotion still`.
 
 ### Asset staging rules
 
@@ -65,7 +69,7 @@ Narration explains *why* the product scored high — never reads name/score/pric
 
 - `name2` optional; long single-line names auto-shrink (56→30px), 3-digit
   scores (100) and 7-digit+ prices auto-shrink cleanly.
-- `price` is a comma-formatted number string only (no 円).
+- `price` is a comma-formatted number string only (e.g. `"28,709"`, no 円/¥).
 - `narration` optional (BGM-only defaults to 10.0s main + 2.5s closing).
   When present, main segment fits narration directly:
   `max(4.0s, 10f + narration + 0.7s)` + 2.5s closing.
@@ -110,9 +114,9 @@ with follow invitation.
   soft shine sweep; mid-segment focuses on illustration zoom + telop highlight;
   price band shimmers once late in the segment; 8-frame slash transitions.
 - **In-video disclosure**: compact `※PR・画像はイメージイラストです・価格は調査時点`
-  note placed inside the safe zone above the reason telop.
+  note placed inside the safe zone on all scenes (main, lineup hook, closing).
 - **Safe-zone & edge-case QA**:
-  - Run `SafeZoneDaily` / `SafeZoneWeekly` via `scripts/render.mjs` to inspect
-    IG/Threads UI chrome overlays.
+  - Run `SafeZoneDaily`, `SafeZoneWeekly`, `SafeZoneWeeklyHook`, and
+    `SafeZoneClosing` via `scripts/render.mjs` to inspect IG/Threads UI overlays.
   - Test edge cases (100 score, 7-digit price, long name & reason) with
     `sample/props-edge.json`.

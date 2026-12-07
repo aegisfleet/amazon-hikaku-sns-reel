@@ -2,20 +2,28 @@ import React from 'react';
 import {CalculateMetadataFunction, Composition, Still} from 'remotion';
 import {DailyCover, DailyReel, SafeZoneDaily} from './DailyReel';
 import {
+  WEEKLY_TARGET_MAX_FRAMES,
   dailyTiming,
   probeAudioDuration,
   weeklyTiming,
   weeklyTotalFrames,
 } from './timing';
 import {DailyReelProps, FPS, WeeklyReelProps} from './types';
-import {SafeZoneWeekly, WeeklyCover, WeeklyReel} from './WeeklyReel';
+import {
+  SafeZoneClosing,
+  SafeZoneWeekly,
+  SafeZoneWeeklyHook,
+  WeeklyCover,
+  WeeklyReel,
+} from './WeeklyReel';
 
 const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
   props,
 }) => {
-  const narrationSeconds =
-    props.narrationSeconds ??
-    (props.narration ? await probeAudioDuration(props.narration) : null);
+  const probed = props.narration
+    ? await probeAudioDuration(props.narration)
+    : null;
+  const narrationSeconds = probed ?? props.narrationSeconds ?? null;
   const timing = dailyTiming(narrationSeconds);
   return {
     durationInFrames:
@@ -30,17 +38,25 @@ const weeklyMetadata: CalculateMetadataFunction<WeeklyReelProps> = async ({
   const segments = props.narrationSegments ?? [];
   const durations: (number | null)[] = [];
   for (let i = 0; i < props.products.length + 2; i++) {
-    if (props.segmentDurations?.[i] != null) {
+    // Prefer probing actual audio files so stale segmentDurations cannot drift
+    if (segments[i]) {
+      const probed = await probeAudioDuration(segments[i]);
+      durations.push(probed ?? props.segmentDurations?.[i] ?? null);
+    } else if (props.segmentDurations?.[i] != null) {
       durations.push(props.segmentDurations[i]);
-    } else if (segments[i]) {
-      durations.push(await probeAudioDuration(segments[i]));
     } else {
       durations.push(null);
     }
   }
   const timing = weeklyTiming(props.products.length, durations);
+  const total = weeklyTotalFrames(timing);
+  if (total > WEEKLY_TARGET_MAX_FRAMES) {
+    console.warn(
+      `[WeeklyReel] Computed duration ${(total / FPS).toFixed(1)}s exceeds ${WEEKLY_TARGET_MAX_FRAMES / FPS}s target.`,
+    );
+  }
   return {
-    durationInFrames: props.durationInFrames ?? weeklyTotalFrames(timing),
+    durationInFrames: props.durationInFrames ?? total,
     props: {...props, _timing: timing},
   };
 };
@@ -112,6 +128,20 @@ export const RemotionRoot: React.FC = () => (
       width={1080}
       height={1920}
       defaultProps={sampleWeeklyProps}
+    />
+    <Still
+      id="SafeZoneWeeklyHook"
+      component={SafeZoneWeeklyHook}
+      width={1080}
+      height={1920}
+      defaultProps={sampleWeeklyProps}
+    />
+    <Still
+      id="SafeZoneClosing"
+      component={SafeZoneClosing}
+      width={1080}
+      height={1920}
+      defaultProps={{}}
     />
   </>
 );

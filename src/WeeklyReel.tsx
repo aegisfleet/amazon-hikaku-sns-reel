@@ -201,7 +201,7 @@ export const WeeklyCover: React.FC<WeeklyReelProps> = (props) => {
   );
 };
 
-/** QA Still with Instagram Reels / Threads UI safe-zone overlay. */
+/** QA Still: Weekly product segment with IG/Threads safe-zone overlay. */
 export const SafeZoneWeekly: React.FC<WeeklyReelProps> = (props) => {
   useLoadFonts();
   const first = props.products[0];
@@ -216,6 +216,34 @@ export const SafeZoneWeekly: React.FC<WeeklyReelProps> = (props) => {
           isStill
         />
       ) : null}
+      <SafeZoneOverlay />
+    </AnimatedStripeBackground>
+  );
+};
+
+/** QA Still: Weekly lineup hook with IG/Threads safe-zone overlay. */
+export const SafeZoneWeeklyHook: React.FC<WeeklyReelProps> = (props) => {
+  useLoadFonts();
+  return (
+    <AnimatedStripeBackground>
+      <Lineup
+        periodLabel={props.periodLabel}
+        products={props.products}
+        isStill
+      />
+      <SafeZoneOverlay />
+    </AnimatedStripeBackground>
+  );
+};
+
+/** QA Still: Closing screen with IG/Threads safe-zone overlay. */
+export const SafeZoneClosing: React.FC<{text?: string}> = ({
+  text = '詳しい調査はプロフィールのリンクから。毎週土曜に調査ベスト5を投稿中、フォローしてね',
+}) => {
+  useLoadFonts();
+  return (
+    <AnimatedStripeBackground>
+      <Closing text={text} isStill />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );
