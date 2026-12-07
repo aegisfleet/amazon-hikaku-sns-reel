@@ -1,6 +1,6 @@
 import React from 'react';
 import {CalculateMetadataFunction, Composition, Still} from 'remotion';
-import {DailyCover, DailyReel} from './DailyReel';
+import {DailyCover, DailyReel, SafeZoneDaily} from './DailyReel';
 import {
   dailyTiming,
   probeAudioDuration,
@@ -8,7 +8,7 @@ import {
   weeklyTotalFrames,
 } from './timing';
 import {DailyReelProps, FPS, WeeklyReelProps} from './types';
-import {WeeklyCover, WeeklyReel} from './WeeklyReel';
+import {SafeZoneWeekly, WeeklyCover, WeeklyReel} from './WeeklyReel';
 
 const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
   props,
@@ -95,6 +95,20 @@ export const RemotionRoot: React.FC = () => (
     <Still
       id="WeeklyCover"
       component={WeeklyCover}
+      width={1080}
+      height={1920}
+      defaultProps={sampleWeeklyProps}
+    />
+    <Still
+      id="SafeZoneDaily"
+      component={SafeZoneDaily}
+      width={1080}
+      height={1920}
+      defaultProps={sampleProduct}
+    />
+    <Still
+      id="SafeZoneWeekly"
+      component={SafeZoneWeekly}
       width={1080}
       height={1920}
       defaultProps={sampleWeeklyProps}

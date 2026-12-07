@@ -20,15 +20,18 @@ fonts (M PLUS Rounded 1c Regular/Bold/ExtraBold), `pochi-badge.png`
 ## Render
 
 ```sh
-node scripts/render.mjs --comp DailyReel   --props props-daily.json  --out out/daily.mp4
-node scripts/render.mjs --comp WeeklyReel  --props props-weekly.json --out out/weekly.mp4
-node scripts/render.mjs --comp DailyCover  --props props-daily.json  --out out/daily-cover.png
-node scripts/render.mjs --comp WeeklyCover --props props-weekly.json --out out/weekly-cover.png
+node scripts/render.mjs --comp DailyReel      --props props-daily.json  --out out/daily.mp4
+node scripts/render.mjs --comp WeeklyReel     --props props-weekly.json --out out/weekly.mp4
+node scripts/render.mjs --comp DailyCover     --props props-daily.json  --out out/daily-cover.png
+node scripts/render.mjs --comp WeeklyCover    --props props-weekly.json --out out/weekly-cover.png
+node scripts/render.mjs --comp SafeZoneDaily  --props props-daily.json  --out out/qa-daily.png
+node scripts/render.mjs --comp SafeZoneWeekly --props props-weekly.json --out out/qa-weekly.png
 ```
 
-The script stages asset files into `public/staged/` (gitignored), probes
-narration durations with ffprobe, runs the render (`remotion render` or
-`remotion still`), and prints the output path.
+`scripts/render.mjs` validates props before rendering (required fields,
+`score` in `0..100`, no `円`/`¥` in `price`), stages asset files into
+`public/staged/` (gitignored), probes narration durations with ffprobe,
+enforces the WeeklyReel 30s budget, and runs `remotion render` / `remotion still`.
 
 ### Asset staging rules
 
@@ -60,20 +63,20 @@ Narration explains *why* the product scored high — never reads name/score/pric
 }
 ```
 
-- `name2` optional; long single-line names auto-shrink (56→34px).
+- `name2` optional; long single-line names auto-shrink (56→30px), 3-digit
+  scores (100) and 7-digit+ prices auto-shrink cleanly.
 - `price` is a comma-formatted number string only (no 円).
 - `narration` optional (BGM-only defaults to 10.0s main + 2.5s closing).
   When present, main segment fits narration directly:
   `max(4.0s, 10f + narration + 0.7s)` + 2.5s closing.
-  Duration is resolved by ffprobe in `scripts/render.mjs` (`narrationSeconds`)
-  and by `calculateMetadata` (in-browser audio decode) as a fallback.
 - `bgm` optional, defaults to `bgm-theme.mp3`. Plays from its start,
   ~1s fade-in, ~3s fade-out, constant volume, no ducking.
 
-## WeeklyReel props (<=30s soft target, 1080x1920, 30fps)
+## WeeklyReel props (30s hard budget, 1080x1920, 30fps)
 
-Best-N lineup hook (with spotlight cycle), per-product B cover + reason telop +
-Pochi PiP, closing with follow invitation.
+Best-N lineup hook readable from frame 0 (Rank 1 accented, no distracting
+spotlight cycle), per-product B cover + reason telop + Pochi PiP, closing
+with follow invitation.
 
 ```json
 {
@@ -87,30 +90,29 @@ Pochi PiP, closing with follow invitation.
 }
 ```
 
-- `products`: 3–5 items, same fields as DailyReel plus `rank`.
-- `narrationSegments` align as `[hook, product1..N, closing]`, optional.
-  Each segment fits its narration + breathing room (minimums: hook 2.0s,
-  product 2.8s, closing 2.0s). If total exceeds 30s (`WEEKLY_TARGET_MAX_FRAMES`),
-  excess tail padding is automatically trimmed without cutting audio, and
-  `scripts/render.mjs` warns when total narration exceeds 26s.
+- `products`: 1–5 items (typically 5), same fields as DailyReel plus `rank`.
+- **30s budget enforcement**: `scripts/render.mjs` fails fast (exit 1) if the
+  computed `WeeklyReel` duration exceeds `--max-seconds` (default `30`s) even
+  after tail-padding compression. Pass `--allow-over-budget` to override.
+- **Recommended script/TTS budget (5 products → ≤30s)**:
+  - Hook: ≤2.5s (~18–22 chars)
+  - Each product: ≤4.0s (~28–32 chars × 5 = ≤20.0s)
+  - Closing: ≤2.8s (~20–25 chars)
+  - Total narration ≤25.3s (+ offsets & breathing room ≤30.0s).
 
-## Motion design & visual hierarchy
+## Motion design, disclosure & QA
 
-Designed for muted-first readability with a strict **motion budget**
-(one focal movement at a time):
-
-- **Frame 0 readable (conclusion first)**: real score, product illustration,
-  name, and price are all visible from frame 0 (no 0-point count-up or heavy blur).
-  The score starburst lands oversized (1.45×→1×) with a single impact ring,
-  and the illustration locks focus (`blur(4px→0px)` + `1.18×→1×`).
-- **Reason telop (instant full readability + synced highlight)**: full text
-  becomes 100% readable in white within ~0.6s; only the gold highlight,
-  underline, and slim bottom progress bar track the narration span.
+- **Frame 0 readable (conclusion first)**: both `DailyReel` and `WeeklyReel`
+  render all key text, real scores, and prices at full opacity from frame 0.
+- **Reason telop**: full text becomes 100% crisp white within ~0.6s; only
+  the gold highlight, underline, and slim bottom progress bar track narration.
 - **Motion budget**: gentle background stripe scroll (`0.5px/frame`) and 5s
-  soft shine sweep; mid-segment keeps focus on the slow illustration zoom and
-  telop highlight; the price band shimmers once late in the segment.
-- **Lightweight transitions**: 8-frame (~0.27s) diagonal slash accent between
-  segments without redundant rank text.
-- **Reels safe zones**: top progress/rank labels sit below `y=104`, telops and
-  Pochi PiP avoid bottom captions and the right-side action column.
-  Static thumbnails can be rendered directly via `DailyCover` / `WeeklyCover`.
+  soft shine sweep; mid-segment focuses on illustration zoom + telop highlight;
+  price band shimmers once late in the segment; 8-frame slash transitions.
+- **In-video disclosure**: compact `※PR・画像はイメージイラストです・価格は調査時点`
+  note placed inside the safe zone above the reason telop.
+- **Safe-zone & edge-case QA**:
+  - Run `SafeZoneDaily` / `SafeZoneWeekly` via `scripts/render.mjs` to inspect
+    IG/Threads UI chrome overlays.
+  - Test edge cases (100 score, 7-digit price, long name & reason) with
+    `sample/props-edge.json`.

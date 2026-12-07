@@ -79,27 +79,27 @@ export const ShineSweep: React.FC = () => {
 
 /**
  * Narrative progress for muted viewing: 結論 → 理由 → 詳細.
- * Static once highlighted to preserve motion budget for primary content.
+ * Positioned below top IG/Threads header (y >= 150).
  */
 export const ProgressSteps: React.FC<{
   steps: string[];
   active: number;
   top?: number;
-}> = ({steps, active, top = 110}) => (
+}> = ({steps, active, top = 152}) => (
   <div
     style={{
       position: 'absolute',
       left: 60,
       top,
       width: 960,
-      height: 64,
-      borderRadius: 32,
+      height: 58,
+      borderRadius: 29,
       backgroundColor: 'rgba(23,43,74,0.94)',
       boxShadow: '0 6px 18px rgba(23,43,74,0.24)',
       display: 'flex',
       alignItems: 'stretch',
       gap: 8,
-      padding: 8,
+      padding: 7,
       boxSizing: 'border-box',
       fontFamily: FONT_FAMILY,
     }}
@@ -111,11 +111,11 @@ export const ProgressSteps: React.FC<{
           key={label}
           style={{
             flex: 1,
-            borderRadius: 24,
+            borderRadius: 22,
             backgroundColor: isActive ? GOLD : 'transparent',
             color: isActive ? NAVY : WHITE,
             fontWeight: 800,
-            fontSize: 30,
+            fontSize: 28,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -133,20 +133,21 @@ export const ProgressSteps: React.FC<{
 );
 
 /** Red stamp label (e.g. 第1位) that pops in crisply and settles. */
-export const HookLabel: React.FC<{text: string; top?: number}> = ({
+export const HookLabel: React.FC<{text: string; top?: number; isStill?: boolean}> = ({
   text,
-  top = 104,
+  top = 150,
+  isStill = false,
 }) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const progress = spring({
+  const progress = isStill ? 1 : spring({
     frame,
     fps,
     config: {damping: 13, stiffness: 210, mass: 0.7},
     durationInFrames: 18,
   });
   const scale = interpolate(progress, [0, 1], [0.55, 1]);
-  const translateY = interpolate(progress, [0, 1], [-24, 0]);
+  const translateY = interpolate(progress, [0, 1], [-20, 0]);
   return (
     <div
       style={{
@@ -158,9 +159,9 @@ export const HookLabel: React.FC<{text: string; top?: number}> = ({
         color: WHITE,
         fontFamily: FONT_FAMILY,
         fontWeight: 800,
-        fontSize: 40,
+        fontSize: 38,
         lineHeight: 1,
-        padding: '16px 38px',
+        padding: '14px 36px',
         borderRadius: 999,
         border: `4px solid ${WHITE}`,
         boxShadow: '0 10px 24px rgba(23,43,74,0.34)',
@@ -172,9 +173,28 @@ export const HookLabel: React.FC<{text: string; top?: number}> = ({
   );
 };
 
+/** Compact disclosure note inside the safe zone (PR / illustration / price). */
+export const DisclaimerNote: React.FC<{top?: number}> = ({top = 1326}) => (
+  <div
+    style={{
+      position: 'absolute',
+      left: 72,
+      top,
+      color: NAVY,
+      fontFamily: FONT_FAMILY,
+      fontWeight: 700,
+      fontSize: 21,
+      lineHeight: 1,
+      opacity: 0.85,
+      whiteSpace: 'nowrap',
+    }}
+  >
+    ※PR・画像はイメージイラストです・価格は調査時点
+  </div>
+);
+
 /**
  * Crisp 8-frame (~0.27s) diagonal slash accent at segment boundaries.
- * Lightweight and non-repetitive (no redundant rank text).
  */
 export const CutInWipe: React.FC<{
   durationFrames?: number;

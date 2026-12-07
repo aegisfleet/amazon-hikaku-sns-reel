@@ -22,10 +22,10 @@ const splitChunks = (text: string): string[] => {
 
 /**
  * Reason telop optimized for both muted viewing and narration sync:
- * - Full reason text becomes 100% crisp & readable within ~0.6s of appearing
- *   (so muted viewers can read the entire reason immediately).
- * - Only the gold highlight + underline sweeps across chunks in sync with
- *   `narrationFrames`, accompanied by a slim bottom progress bar.
+ * - Full reason text becomes 100% crisp & readable within ~0.6s of appearing.
+ * - Auto-shrinks font size for long reasons (40-60+ chars) so it stays within
+ *   the lower Reels safe zone without clipping.
+ * - Gold highlight + underline sweeps across chunks in sync with `narrationFrames`.
  */
 export const Telop: React.FC<{
   text: string;
@@ -35,14 +35,26 @@ export const Telop: React.FC<{
   narrationFrames?: number;
   top?: number;
   width?: number;
-}> = ({text, appearAt = 10, narrationFrames = 180, top = 1468, width = 880}) => {
+  isStill?: boolean;
+}> = ({text, appearAt = 10, narrationFrames = 180, top = 1468, width = 840, isStill = false}) => {
   const em = [...text].reduce(
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
     0,
   );
-  const fontSize = em > (width - 140) / 46 ? (width < 760 ? 36 : 40) : 44;
+  const innerWidth = width - 110;
+  const fontSize =
+    em > (innerWidth / 34) * 2
+      ? 30
+      : em > (innerWidth / 38) * 2
+        ? 34
+        : em > innerWidth / 44
+          ? width < 760
+            ? 36
+            : 38
+          : 44;
   const chunks = splitChunks(text);
-  const frame = useCurrentFrame();
+  const rawFrame = useCurrentFrame();
+  const frame = isStill ? appearAt + 30 : rawFrame;
   const {fps} = useVideoConfig();
   const clamp = {
     extrapolateLeft: 'clamp',
@@ -56,7 +68,7 @@ export const Telop: React.FC<{
     durationInFrames: 14,
   });
   const translateY = interpolate(progress, [0, 1], [44, 0]);
-  const opacity = interpolate(frame, [appearAt - 2, appearAt + 6], [0, 1], clamp);
+  const opacity = isStill ? 1 : interpolate(frame, [appearAt - 2, appearAt + 6], [0, 1], clamp);
 
   const safeSpan = Math.max(chunks.length * 14, narrationFrames);
   const perChunk = safeSpan / chunks.length;
@@ -78,7 +90,7 @@ export const Telop: React.FC<{
         transform: `translateY(${translateY}px)`,
         backgroundColor: NAVY,
         borderRadius: 28,
-        padding: '24px 36px 32px 42px',
+        padding: '22px 34px 30px 40px',
         boxShadow: '0 12px 28px rgba(23,43,74,0.3)',
         boxSizing: 'border-box',
         overflow: 'hidden',
@@ -105,7 +117,7 @@ export const Telop: React.FC<{
             fontWeight: 800,
             fontSize: 28,
             lineHeight: 1,
-            marginBottom: 12,
+            marginBottom: 10,
           }}
         >
           ✓ 高得点の理由
@@ -115,7 +127,7 @@ export const Telop: React.FC<{
             color: WHITE,
             fontWeight: 700,
             fontSize,
-            lineHeight: 1.35,
+            lineHeight: 1.34,
           }}
         >
           {chunks.map((chunk, i) => {

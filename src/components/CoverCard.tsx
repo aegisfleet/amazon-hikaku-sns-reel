@@ -25,11 +25,11 @@ import {Starburst} from './Starburst';
 const emWidth = (s: string): number =>
   [...s].reduce((acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55), 0);
 
-/** PIL single-line name: shrink 56 -> 36 until it fits 750px. */
+/** PIL single-line name: shrink 56 -> 32 until it fits 750px. */
 const fitFontSize = (text: string, base: number, maxWidth: number): number => {
   const w = emWidth(text);
   if (w === 0) return base;
-  return Math.max(34, Math.min(base, Math.floor(maxWidth / w)));
+  return Math.max(30, Math.min(base, Math.floor(maxWidth / w)));
 };
 
 const CornerMark: React.FC<{
@@ -66,13 +66,13 @@ const CornerMark: React.FC<{
 /**
  * B-design cover card in its native 1080x1350 coordinate space.
  * Follows a strict motion budget (one focal movement at a time):
- *  - Frame 0: Real score, product illustration, name, and price are all readable
- *    immediately (conclusion-first & safe as cover frame).
- *  - 0..0.6s: Real score lands oversized -> top-right with an impact ring;
- *    illustration snaps from subtle blur(4px) + 1.18x zoom into focus.
- *  - Mid-segment: Gentle continuous Ken Burns zoom on the illustration so the
- *    reason telop holds visual priority without competing pulses.
- *  - Late segment (zoom 0.65..0.85): Single gold shimmer sweep on the PRICE band.
+ *  - Frame 0: Full opacity (no washed-out 0.85 tint), real score positioned
+ *    cleanly below the CHECK! pill, readable illustration, name, and price.
+ *  - 0..0.5s: Real score lands oversized (1.28x -> 1x, bottom-right origin so
+ *    it never overlaps CHECK!) with a single impact ring; illustration snaps
+ *    from subtle blur(3px) + 1.16x zoom into focus.
+ *  - Mid-segment: Gentle continuous Ken Burns zoom on the illustration.
+ *  - Late segment (zoom 0.64..0.84): Single gold shimmer sweep on PRICE band.
  */
 export const CoverCard: React.FC<{
   product: ProductProps;
@@ -107,11 +107,11 @@ export const CoverCard: React.FC<{
           durationInFrames: 18,
         });
 
-  // 1. Subtle focus lock (4px -> 0px) + crisp punch zoom -> steady Ken Burns
-  const illBlur = isStill ? 0 : interpolate(frame, [0, 10], [4, 0], clamp);
+  // 1. Subtle focus lock (3px -> 0px) + crisp punch zoom -> steady Ken Burns
+  const illBlur = isStill ? 0 : interpolate(frame, [0, 10], [3, 0], clamp);
   const illPunch = isStill
     ? 1
-    : interpolate(frame, [0, 7, 14], [1.18, 0.99, 1], clamp);
+    : interpolate(frame, [0, 7, 14], [1.16, 0.99, 1], clamp);
   const illPanX = isStill ? 0 : interpolate(zoom, [0, 1], [-8, 10]);
   const illDynamicScale = isStill
     ? 1
@@ -120,12 +120,13 @@ export const CoverCard: React.FC<{
   // AF CornerMark snap-in + brief gold lock flash
   const cornerSpread = isStill
     ? 0
-    : interpolate(frame, [0, 10], [16, 0], clamp);
+    : interpolate(frame, [0, 10], [14, 0], clamp);
   const cornerColor = isStill
     ? NAVY
     : interpolateColors(frame, [7, 11, 17], [NAVY, GOLD, NAVY]);
 
-  // 2. Real score from frame 0: lands oversized and settles cleanly at top-right
+  // 2. Real score from frame 0: lands oversized with bottom-right origin
+  //    so it never obscures the CHECK! pill above.
   const starSettle = isStill
     ? 1
     : spring({
@@ -134,8 +135,8 @@ export const CoverCard: React.FC<{
         config: {damping: 12, stiffness: 190, mass: 0.75},
         durationInFrames: 18,
       });
-  const starScale = interpolate(starSettle, [0, 1], [1.45, 1]);
-  const starRotate = interpolate(starSettle, [0, 1], [-8, 0]);
+  const starScale = interpolate(starSettle, [0, 1], [1.28, 1]);
+  const starRotate = interpolate(starSettle, [0, 1], [-7, 0]);
 
   // Single impact ring when score locks in (frames 8..20)
   const ringProgress = isStill
@@ -160,6 +161,10 @@ export const CoverCard: React.FC<{
         fitFontSize(product.name2, 50, 750),
       )
     : fitFontSize(product.name1, 56, 750);
+
+  // Auto-shrink 7-digit+ prices so they never collide with "PRICE / 参考価格"
+  const priceFontSize =
+    product.price.length >= 9 ? 68 : product.price.length >= 7 ? 80 : 92;
 
   return (
     <div
@@ -186,7 +191,7 @@ export const CoverCard: React.FC<{
           paddingLeft: 40,
           paddingRight: 24,
           boxSizing: 'border-box',
-          transform: `translateY(${interpolate(slide(0), [0, 1], [-16, 0])}px)`,
+          transform: `translateY(${interpolate(slide(0), [0, 1], [-12, 0])}px)`,
         }}
       >
         <div
@@ -269,33 +274,33 @@ export const CoverCard: React.FC<{
         <div
           style={{
             position: 'absolute',
-            left: 945 - 120,
-            top: 268 - 120,
+            left: 940 - 120,
+            top: 298 - 120,
             width: 240,
             height: 240,
             borderRadius: '50%',
             border: `8px solid ${RED}`,
             boxSizing: 'border-box',
             opacity: ringOpacity,
-            transform: `scale(${interpolate(ringProgress, [0, 1], [0.85, 1.5])})`,
+            transform: `scale(${interpolate(ringProgress, [0, 1], [0.85, 1.45])})`,
             pointerEvents: 'none',
           }}
         />
       ) : null}
 
-      {/* Score starburst: real score from frame 0, oversized landing */}
+      {/* Score starburst: shifted down slightly + top-right origin so CHECK! stays visible */}
       <Starburst
         score={product.score}
         style={{
-          left: 945 - 118,
-          top: 268 - 118,
+          left: 940 - 118,
+          top: 298 - 118,
           transform: `rotate(${starRotate}deg) scale(${starScale})`,
-          transformOrigin: '50% 50%',
+          transformOrigin: '60% 25%',
           zIndex: 5,
         }}
       />
 
-      {/* Category chip (readable from frame 0) */}
+      {/* Category chip (full opacity from frame 0) */}
       <div
         style={{
           position: 'absolute',
@@ -310,14 +315,13 @@ export const CoverCard: React.FC<{
           lineHeight: '56px',
           padding: '0 20px',
           whiteSpace: 'nowrap',
-          transform: `translateX(${interpolate(slide(2), [0, 1], [-22, 0])}px)`,
-          opacity: isStill ? 1 : interpolate(frame, [0, 6], [0.85, 1], clamp),
+          transform: `translateX(${interpolate(slide(2), [0, 1], [-18, 0])}px)`,
         }}
       >
         {product.category}
       </div>
 
-      {/* Product name (readable from frame 0) */}
+      {/* Product name (full opacity from frame 0) */}
       <div
         style={{
           position: 'absolute',
@@ -329,16 +333,17 @@ export const CoverCard: React.FC<{
           fontSize: nameSize,
           lineHeight: 1.16,
           whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
         }}
       >
         {[product.name1, product.name2].filter(Boolean).map((line, i) => (
           <div
             key={i}
             style={{
-              transform: `translateY(${interpolate(slide(3 + i * 3), [0, 1], [14, 0])}px)`,
-              opacity: isStill
-                ? 1
-                : interpolate(frame, [0, 6 + i * 3], [0.85, 1], clamp),
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              transform: `translateY(${interpolate(slide(3 + i * 3), [0, 1], [12, 0])}px)`,
             }}
           >
             {line}
@@ -351,11 +356,10 @@ export const CoverCard: React.FC<{
         cx={148}
         cy={838}
         d={168}
-        scale={interpolate(pop(4), [0, 1], [0.8, 1])}
-        opacity={isStill ? 1 : interpolate(frame, [0, 8], [0.85, 1], clamp)}
+        scale={interpolate(pop(4), [0, 1], [0.85, 1])}
       />
 
-      {/* Price band (readable from frame 0, single shimmer late in segment) */}
+      {/* Price band (full opacity from frame 0 so navy never looks washed out) */}
       <div
         style={{
           position: 'absolute',
@@ -368,8 +372,7 @@ export const CoverCard: React.FC<{
           boxShadow: '0 12px 26px rgba(23,43,74,0.24)',
           boxSizing: 'border-box',
           overflow: 'hidden',
-          transform: `translateY(${interpolate(slide(5), [0, 1], [24, 0])}px)`,
-          opacity: isStill ? 1 : interpolate(frame, [0, 8], [0.85, 1], clamp),
+          transform: `translateY(${interpolate(slide(4), [0, 1], [18, 0])}px)`,
         }}
       >
         {priceShimmerOpacity > 0 ? (
@@ -429,7 +432,7 @@ export const CoverCard: React.FC<{
             style={{
               color: GOLD,
               fontWeight: 800,
-              fontSize: 92,
+              fontSize: priceFontSize,
               lineHeight: 1,
               display: 'inline-block',
               transform: `scale(${priceScale})`,

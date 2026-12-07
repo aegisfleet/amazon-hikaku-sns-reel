@@ -15,9 +15,11 @@ import {CoverCard, useZoomProgress} from './components/CoverCard';
 import {
   AnimatedStripeBackground,
   CutInWipe,
+  DisclaimerNote,
   ProgressSteps,
   ShineSweep,
 } from './components/Motion';
+import {SafeZoneOverlay} from './components/SafeZoneOverlay';
 import {Telop} from './components/Telop';
 import {useLoadFonts} from './fonts';
 import {dailyTiming} from './timing';
@@ -42,20 +44,21 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
         style={{
           position: 'absolute',
           left: 0,
-          top: 175,
+          top: 190,
           width: 1080,
           transformOrigin: 'top center',
-          transform: `translateY(${interpolate(enter, [0, 1], [16, 0])}px) scale(0.95)`,
+          transform: `translateY(${interpolate(enter, [0, 1], [14, 0])}px) scale(0.91)`,
         }}
       >
         <CoverCard product={props} zoom={zoom} />
       </div>
+      <DisclaimerNote top={1330} />
       <Telop
         text={props.reason}
         appearAt={timing.narrationStartFrame}
         narrationFrames={timing.narrationFrames}
-        top={1468}
-        width={880}
+        top={1360}
+        width={840}
       />
     </AbsoluteFill>
   );
@@ -110,14 +113,47 @@ export const DailyCover: React.FC<DailyReelProps> = (props) => {
         style={{
           position: 'absolute',
           left: 0,
-          top: 175,
+          top: 190,
           width: 1080,
           transformOrigin: 'top center',
-          transform: 'scale(0.95)',
+          transform: 'scale(0.91)',
         }}
       >
         <CoverCard product={props} isStill />
       </div>
+      <DisclaimerNote top={1330} />
+    </AnimatedStripeBackground>
+  );
+};
+
+/** QA Still with Instagram Reels / Threads UI safe-zone overlay. */
+export const SafeZoneDaily: React.FC<DailyReelProps> = (props) => {
+  useLoadFonts();
+  return (
+    <AnimatedStripeBackground>
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 190,
+          width: 1080,
+          transformOrigin: 'top center',
+          transform: 'scale(0.91)',
+        }}
+      >
+        <CoverCard product={props} isStill />
+      </div>
+      <DisclaimerNote top={1330} />
+      <Telop
+        text={props.reason}
+        appearAt={0}
+        narrationFrames={120}
+        top={1360}
+        width={840}
+        isStill
+      />
+      <ProgressSteps steps={['結論', '理由', '詳細']} active={1} />
+      <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );
 };

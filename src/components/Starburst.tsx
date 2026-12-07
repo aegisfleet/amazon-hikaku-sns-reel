@@ -16,7 +16,8 @@ export const Starburst: React.FC<{
     const a = (Math.PI * i) / points - Math.PI / 2;
     pts.push(`${rOut + r * Math.cos(a)},${rOut + r * Math.sin(a)}`);
   }
-  const scoreSize = (74 * rOut) / 118;
+  const digits = String(score).length;
+  const scoreSize = ((digits >= 3 ? 62 : 74) * rOut) / 118;
   const tenSize = (34 * rOut) / 118;
   return (
     <div
