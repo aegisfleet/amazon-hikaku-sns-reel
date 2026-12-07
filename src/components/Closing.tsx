@@ -8,11 +8,11 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, SITE_NAME, WHITE} from '../theme';
-import {DisclaimerNote} from './Motion';
+import {DisclaimerNote, RadialSunburst, SparkleCluster} from './Motion';
 
 /**
- * Closing: Pochi point pose + disclosure note + symmetrical centered CTA card.
- * Strictly centered on the 1080px canvas (symmetrical padding 64px).
+ * Closing: Energetic Pochi point pose + rotating sunburst + symmetrical CTA card
+ * with bouncing arrow to drive profile link clicks.
  */
 export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
   text,
@@ -31,12 +31,14 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
     : spring({
         frame,
         fps,
-        config: {damping: 16, stiffness: 180, mass: 0.8},
+        config: {damping: 13, stiffness: 200, mass: 0.78},
         durationInFrames: 18,
       });
   const opacity = isStill ? 1 : interpolate(frame, [0, 8], [0, 1], clamp);
-  const scale = isStill ? 1 : interpolate(frame, [0, 75], [1, 1.03], clamp);
-  const pochiY = interpolate(pop, [0, 1], [56, 0]);
+  const scale = isStill ? 1 : interpolate(pop, [0, 1], [0.9, 1.02]);
+  const pochiY = interpolate(pop, [0, 1], [64, 0]);
+  const pochiHop = isStill ? 0 : -Math.abs(Math.sin(frame / 7)) * 12;
+  const arrowBounce = isStill ? 0 : Math.abs(Math.sin(frame / 5)) * 10;
 
   // Fit cleanly inside symmetrical 832px text area (960 - 64*2).
   const lines = text.match(/[^。]+。?/g)?.filter(Boolean) ?? [text];
@@ -49,6 +51,10 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
 
   return (
     <div style={{position: 'absolute', inset: 0, opacity}}>
+      {!isStill ? (
+        <RadialSunburst cx={540} cy={670} radius={620} color={WHITE} opacity={0.32} rays={18} speed={0.7} />
+      ) : null}
+
       <div
         style={{
           position: 'absolute',
@@ -69,7 +75,7 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
             border: `5px solid ${NAVY}`,
             boxShadow: '0 14px 32px rgba(23,43,74,0.24)',
             boxSizing: 'border-box',
-            transform: `translateY(${pochiY}px) scale(${scale})`,
+            transform: `translateY(${pochiY + pochiHop}px) scale(${scale})`,
           }}
         />
       </div>
@@ -84,8 +90,9 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
           width: 960,
           backgroundColor: NAVY,
           borderRadius: 30,
+          border: `4px solid ${GOLD}`,
           padding: '32px 64px',
-          boxShadow: '0 14px 32px rgba(23,43,74,0.3)',
+          boxShadow: '0 14px 32px rgba(23,43,74,0.32)',
           boxSizing: 'border-box',
           textAlign: 'center',
           transform: `translateY(${isStill ? 0 : interpolate(frame, [4, 16], [36, 0], clamp)}px)`,
@@ -132,11 +139,27 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
             fontWeight: 800,
             fontSize: 36,
             marginTop: 16,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
           }}
         >
-          {SITE_NAME} ▶
+          <span>{SITE_NAME}</span>
+          <span
+            style={{
+              display: 'inline-block',
+              transform: `translateX(${arrowBounce}px)`,
+            }}
+          >
+            ▶
+          </span>
         </div>
       </div>
+
+      {!isStill ? (
+        <SparkleCluster cx={540} cy={1260} spread={220} startFrame={12} color={GOLD} />
+      ) : null}
     </div>
   );
 };

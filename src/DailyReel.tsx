@@ -24,10 +24,13 @@ import {
 import {SafeZoneOverlay} from './components/SafeZoneOverlay';
 import {Telop} from './components/Telop';
 import {useLoadFonts} from './fonts';
+import {SE_IMPACT, SE_POP, SE_SPARKLE, SE_WHOOSH} from './se';
+import {GOLD, RED} from './theme';
 import {dailyTiming} from './timing';
 import {DailyReelProps, DailyTiming} from './types';
 
 const NARRATION_VOLUME = 1.4;
+const SE_VOLUME = 0.3;
 const DEFAULT_DAILY_CTA =
   '採点内訳とライバル比較表はプロフィールのリンクから。毎日調査結果を投稿中、フォローしてね';
 
@@ -92,7 +95,7 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
   const enter = spring({
     frame,
     fps,
-    config: {damping: 20, stiffness: 190},
+    config: {damping: 16, stiffness: 200},
     durationInFrames: 14,
   });
   return (
@@ -104,7 +107,7 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
           top: 190,
           width: 1080,
           transformOrigin: 'top center',
-          transform: `translateY(${interpolate(enter, [0, 1], [14, 0])}px) scale(0.91)`,
+          transform: `translateY(${interpolate(enter, [0, 1], [18, 0])}px) scale(0.91)`,
         }}
       >
         <CoverCard product={props} zoom={zoom} />
@@ -123,10 +126,10 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
 };
 
 /**
- * Daily reel (up to 4 acts):
- *   1. Hook (optional): scroll-stopping question/angle
- *   2. Conclusion & Reason: B-design product card + synced reason telop
- *   3. Honest Caveat (optional): builds credibility + information gap
+ * Daily reel (up to 4 acts) with punchy hooks, cut-in wipes, and synced SE:
+ *   1. Hook (optional): 問いかけズーム + ぼかし→ピント + 数字ドン出し
+ *   2. Conclusion & Reason: B-design product showcase + price sparkle
+ *   3. Honest Caveat (optional): 画面割り込み「ちょっと待って！」+ caveat
  *   4. Specific CTA: symmetrical centered closing directing to site comparison
  */
 export const DailyReel: React.FC<DailyReelProps> = (props) => {
@@ -142,7 +145,6 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
   const cautionFrom = mainFrom + timing.mainFrames;
   const closingFrom = cautionFrom + timing.cautionFrames;
 
-  // Dynamic story steps matching active acts
   const steps: string[] = [];
   if (resolved.hasHook) steps.push('悩み');
   steps.push('結論');
@@ -158,11 +160,14 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
     activeStep = resolved.hasHook ? 1 : 0;
   }
 
-  const transitions = [
-    ...(resolved.hasHook ? [mainFrom] : []),
-    ...(resolved.hasCaution ? [cautionFrom] : []),
-    closingFrom,
-  ];
+  const wipes: {at: number; label?: string; color?: string}[] = [];
+  if (resolved.hasHook) {
+    wipes.push({at: mainFrom, label: '結論！', color: GOLD});
+  }
+  if (resolved.hasCaution) {
+    wipes.push({at: cautionFrom, label: 'ちょっと待って！', color: RED});
+  }
+  wipes.push({at: closingFrom});
 
   return (
     <AnimatedStripeBackground>
@@ -197,11 +202,37 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
         <Closing text={props.ctaText ?? DEFAULT_DAILY_CTA} />
       </Sequence>
 
-      {transitions.map((t, i) => (
-        <Sequence key={`wipe-${i}`} from={Math.max(0, t - 4)} durationInFrames={8}>
-          <CutInWipe durationFrames={8} />
+      {wipes.map((w, i) => (
+        <Sequence key={`wipe-${i}`} from={Math.max(0, w.at - 5)} durationInFrames={10}>
+          <CutInWipe label={w.label} accentColor={w.color} durationFrames={10} />
         </Sequence>
       ))}
+
+      {/* Synced procedural sound effects (constant BGM preserved) */}
+      {resolved.hasHook ? (
+        <>
+          <Sequence from={hookFrom + 8} durationInFrames={15}>
+            <Audio src={SE_IMPACT} volume={SE_VOLUME} />
+          </Sequence>
+          <Sequence from={hookFrom + 14} durationInFrames={10}>
+            <Audio src={SE_POP} volume={SE_VOLUME * 0.8} />
+          </Sequence>
+        </>
+      ) : null}
+      <Sequence from={mainFrom + 6} durationInFrames={15}>
+        <Audio src={SE_IMPACT} volume={SE_VOLUME} />
+      </Sequence>
+      <Sequence from={mainFrom + 16} durationInFrames={15}>
+        <Audio src={SE_SPARKLE} volume={SE_VOLUME * 0.9} />
+      </Sequence>
+      {wipes.map((w, i) => (
+        <Sequence key={`se-wipe-${i}`} from={Math.max(0, w.at - 4)} durationInFrames={12}>
+          <Audio src={SE_WHOOSH} volume={SE_VOLUME} />
+        </Sequence>
+      ))}
+      <Sequence from={closingFrom + 10} durationInFrames={15}>
+        <Audio src={SE_SPARKLE} volume={SE_VOLUME * 0.85} />
+      </Sequence>
 
       {resolved.hookAudio ? (
         <Sequence from={hookFrom + timing.hookNarrationOffset}>

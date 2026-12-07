@@ -24,11 +24,13 @@ import {
 import {SafeZoneOverlay} from './components/SafeZoneOverlay';
 import {Telop} from './components/Telop';
 import {useLoadFonts} from './fonts';
-import {NAVY} from './theme';
+import {SE_IMPACT, SE_POP, SE_SPARKLE, SE_WHOOSH} from './se';
+import {GOLD, NAVY, RED} from './theme';
 import {WEEKLY_NARRATION_OFFSET, weeklyTiming} from './timing';
 import {ProductProps, WeeklyReelProps} from './types';
 
 const NARRATION_VOLUME = 1.4;
+const SE_VOLUME = 0.3;
 
 const ProductSegment: React.FC<{
   product: ProductProps;
@@ -47,7 +49,7 @@ const ProductSegment: React.FC<{
     : spring({
         frame,
         fps,
-        config: {damping: 20, stiffness: 190},
+        config: {damping: 16, stiffness: 200},
         durationInFrames: 14,
       });
   const pipIn = isStill
@@ -55,10 +57,10 @@ const ProductSegment: React.FC<{
     : spring({
         frame: frame - 4,
         fps,
-        config: {damping: 16, stiffness: 190, mass: 0.75},
+        config: {damping: 13, stiffness: 200, mass: 0.75},
         durationInFrames: 18,
       });
-  const pipBreath = isStill ? 0 : Math.sin(frame / 14) * 3;
+  const pipBounce = isStill ? 0 : Math.sin(frame / 8) * 6;
 
   return (
     <AbsoluteFill>
@@ -69,7 +71,7 @@ const ProductSegment: React.FC<{
           top: 190,
           width: 1080,
           transformOrigin: 'top center',
-          transform: `translateY(${interpolate(enter, [0, 1], [14, 0])}px) scale(0.91)`,
+          transform: `translateY(${interpolate(enter, [0, 1], [18, 0])}px) scale(0.91)`,
         }}
       >
         <CoverCard product={product} zoom={zoom} isStill={isStill} />
@@ -85,7 +87,7 @@ const ProductSegment: React.FC<{
         paddingRight={32}
         isStill={isStill}
       />
-      {/* Pochi PiP aligned with card right edge (x=1020); face stays left of action column */}
+      {/* Pochi PiP aligned with card right edge (x=1020) */}
       <Img
         src={staticFile(pose)}
         style={{
@@ -99,7 +101,7 @@ const ProductSegment: React.FC<{
           border: `4px solid ${NAVY}`,
           boxSizing: 'border-box',
           filter: 'drop-shadow(0 8px 16px rgba(23,43,74,0.3))',
-          transform: `translateY(${interpolate(pipIn, [0, 1], [32, 0]) + pipBreath}px)`,
+          transform: `translateY(${interpolate(pipIn, [0, 1], [44, 0]) + pipBounce}px)`,
           opacity: isStill
             ? 1
             : interpolate(frame, [4, 12], [0, 1], {
@@ -113,8 +115,8 @@ const ProductSegment: React.FC<{
 };
 
 /**
- * Weekly reel: best-N lineup hook readable from frame 0, crisp 8-frame slash
- * transitions, narration-synced telop highlights, and balanced full-width layout.
+ * Weekly reel: energetic lineup hook, punchy cut-in wipes between ranks,
+ * synced procedural SE, and symmetrically centered closing CTA.
  */
 export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
   useLoadFonts();
@@ -167,18 +169,52 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
         <Closing text="採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週土曜にベスト5を投稿中、フォローしてね" />
       </Sequence>
 
-      {/* Lightweight 8-frame slash accents at segment boundaries */}
-      {props.products.map((_, i) => (
-        <Sequence
-          key={`wipe-${i}`}
-          from={Math.max(0, productFrom[i] - 4)}
-          durationInFrames={8}
-        >
-          <CutInWipe durationFrames={8} />
-        </Sequence>
-      ))}
-      <Sequence from={Math.max(0, closingFrom - 4)} durationInFrames={8}>
-        <CutInWipe durationFrames={8} />
+      {/* Punchy 10-frame cut-in wipes (accented for Rank 1) */}
+      {props.products.map((p, i) => {
+        const rank = p.rank ?? i + 1;
+        return (
+          <Sequence
+            key={`wipe-${i}`}
+            from={Math.max(0, productFrom[i] - 5)}
+            durationInFrames={10}
+          >
+            <CutInWipe
+              label={rank === 1 ? 'ついに第1位！' : undefined}
+              accentColor={rank === 1 ? RED : GOLD}
+              durationFrames={10}
+            />
+          </Sequence>
+        );
+      })}
+      <Sequence from={Math.max(0, closingFrom - 5)} durationInFrames={10}>
+        <CutInWipe durationFrames={10} />
+      </Sequence>
+
+      {/* Synced procedural sound effects */}
+      <Sequence from={hookFrom + 2} durationInFrames={12}>
+        <Audio src={SE_POP} volume={SE_VOLUME} />
+      </Sequence>
+      <Sequence from={hookFrom + 12} durationInFrames={15}>
+        <Audio src={SE_SPARKLE} volume={SE_VOLUME * 0.85} />
+      </Sequence>
+      {props.products.map((p, i) => {
+        const rank = p.rank ?? i + 1;
+        return (
+          <React.Fragment key={`se-${i}`}>
+            <Sequence from={Math.max(0, productFrom[i] - 4)} durationInFrames={12}>
+              <Audio src={SE_WHOOSH} volume={SE_VOLUME} />
+            </Sequence>
+            <Sequence from={productFrom[i] + 6} durationInFrames={15}>
+              <Audio src={rank === 1 ? SE_IMPACT : SE_POP} volume={SE_VOLUME} />
+            </Sequence>
+          </React.Fragment>
+        );
+      })}
+      <Sequence from={Math.max(0, closingFrom - 4)} durationInFrames={12}>
+        <Audio src={SE_WHOOSH} volume={SE_VOLUME} />
+      </Sequence>
+      <Sequence from={closingFrom + 10} durationInFrames={15}>
+        <Audio src={SE_SPARKLE} volume={SE_VOLUME * 0.85} />
       </Sequence>
 
       {narrationAt(0, hookFrom)}

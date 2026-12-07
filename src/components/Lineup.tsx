@@ -9,14 +9,13 @@ import {
 } from 'remotion';
 import {ProductProps} from '../types';
 import {FONT_FAMILY, GOLD, NAVY, RED, WHITE} from '../theme';
-import {DisclaimerNote} from './Motion';
+import {DisclaimerNote, RadialSunburst, SparkleCluster} from './Motion';
 import {PochiBadge} from './PochiBadge';
 
 /**
  * Weekly hook frame: best-N lineup.
- * - Balanced full-width framing (x=60..1020) matching the title band,
- *   while keeping all text inside safe zones (y=156..1555).
- * - All elements are crisp from frame 0; only Rank 1 carries a red accent.
+ * - Punchy title slam + staggered bouncy tile entrances + glowing Rank 1
+ *   showcase (radial burst & sparkles) while keeping all text crisp from frame 0.
  */
 export const Lineup: React.FC<{
   periodLabel: string;
@@ -34,21 +33,35 @@ export const Lineup: React.FC<{
   const {fps} = useVideoConfig();
   const frame = isStill ? 60 : rawFrame;
 
+  const titlePop = isStill
+    ? 1
+    : spring({
+        frame,
+        fps,
+        config: {damping: 12, stiffness: 220, mass: 0.72},
+        durationInFrames: 16,
+      });
+
   const tileIn = (i: number) =>
     isStill
       ? 1
       : spring({
-          frame: frame - i * 2,
+          frame: frame - i * 3,
           fps,
-          config: {damping: 16, stiffness: 200, mass: 0.75},
-          durationInFrames: 16,
+          config: {damping: 13, stiffness: 210, mass: 0.72},
+          durationInFrames: 18,
         });
 
   const gridBottom = gridTop + rows * tileH + (rows - 1) * gap;
+  const arrowBounce = isStill ? 0 : Math.abs(Math.sin(frame / 5)) * 10;
 
   return (
     <div style={{position: 'absolute', inset: 0, fontFamily: FONT_FAMILY}}>
-      {/* Title band (below top IG/Threads header y=150) */}
+      {!isStill ? (
+        <RadialSunburst cx={540} cy={680} radius={640} color={WHITE} opacity={0.28} rays={18} speed={0.65} />
+      ) : null}
+
+      {/* Title band (1.2x -> 1.0 slam) */}
       <div
         style={{
           position: 'absolute',
@@ -58,17 +71,13 @@ export const Lineup: React.FC<{
           height: 108,
           borderRadius: 36,
           backgroundColor: NAVY,
-          boxShadow: '0 10px 24px rgba(23,43,74,0.28)',
+          border: `4px solid ${GOLD}`,
+          boxShadow: '0 12px 28px rgba(23,43,74,0.3)',
+          boxSizing: 'border-box',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transform: `translateY(${interpolate(
-            isStill
-              ? 1
-              : spring({frame, fps, config: {damping: 18}, durationInFrames: 14}),
-            [0, 1],
-            [-14, 0],
-          )}px)`,
+          transform: `scale(${interpolate(titlePop, [0, 1], [1.2, 1])})`,
         }}
       >
         <div style={{color: WHITE, fontWeight: 800, fontSize: 54}}>
@@ -101,7 +110,7 @@ export const Lineup: React.FC<{
         const isFirst = rank === 1;
         const illScale = isStill
           ? 1
-          : interpolate(frame, [0, 90], [1, isFirst ? 1.06 : 1.03], {
+          : interpolate(frame, [0, 90], [1, isFirst ? 1.09 : 1.04], {
               extrapolateLeft: 'clamp',
               extrapolateRight: 'clamp',
             });
@@ -119,11 +128,11 @@ export const Lineup: React.FC<{
               backgroundColor: WHITE,
               border: `5px solid ${isFirst ? RED : NAVY}`,
               boxShadow: isFirst
-                ? '0 12px 26px rgba(232,49,60,0.28)'
+                ? '0 14px 30px rgba(232,49,60,0.34)'
                 : '0 8px 18px rgba(23,43,74,0.18)',
               boxSizing: 'border-box',
               overflow: 'hidden',
-              transform: `translateY(${interpolate(tileIn(i), [0, 1], [16, 0])}px) scale(${interpolate(tileIn(i), [0, 1], [0.96, 1])})`,
+              transform: `translateY(${interpolate(tileIn(i), [0, 1], [28, 0])}px) scale(${interpolate(tileIn(i), [0, 1], [0.9, 1])})`,
             }}
           >
             <div
@@ -178,7 +187,7 @@ export const Lineup: React.FC<{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transform: `scale(${interpolate(tileIn(i), [0, 1], [0.85, 1])})`,
+                transform: `scale(${interpolate(tileIn(i), [0, 1], [0.6, 1])})`,
               }}
             >
               {rank}
@@ -196,7 +205,7 @@ export const Lineup: React.FC<{
                 lineHeight: 1,
                 padding: '9px 14px',
                 borderRadius: 999,
-                transform: `scale(${interpolate(tileIn(i), [0, 1], [1.12, 1])})`,
+                transform: `scale(${interpolate(tileIn(i), [0, 1], [1.28, 1])})`,
               }}
             >
               {p.score}点
@@ -205,16 +214,19 @@ export const Lineup: React.FC<{
         );
       })}
 
-      {/* Disclosure note strictly inside safe zone */}
+      {!isStill ? (
+        <SparkleCluster cx={460} cy={360} spread={130} startFrame={10} color={GOLD} />
+      ) : null}
+
       <DisclaimerNote top={gridBottom + 20} />
 
       <PochiBadge
         cx={132}
         cy={Math.min(1442, gridBottom + 132)}
         d={136}
-        scale={isStill ? 1 : interpolate(tileIn(0), [0, 1], [0.88, 1])}
+        scale={isStill ? 1 : interpolate(tileIn(0), [0, 1], [0.8, 1])}
       />
-      {/* Full-width caption bar (symmetrical centered text) */}
+      {/* Full-width caption bar (symmetrical centered text + arrow bounce) */}
       <div
         style={{
           position: 'absolute',
@@ -224,6 +236,7 @@ export const Lineup: React.FC<{
           height: 76,
           borderRadius: 38,
           backgroundColor: NAVY,
+          border: `3px solid ${GOLD}`,
           boxShadow: '0 8px 20px rgba(23,43,74,0.28)',
           color: WHITE,
           fontWeight: 800,
@@ -234,11 +247,19 @@ export const Lineup: React.FC<{
           alignItems: 'center',
           justifyContent: 'center',
           gap: 12,
-          transform: `translateY(${isStill ? 0 : interpolate(tileIn(0), [0, 1], [14, 0])}px)`,
+          transform: `translateY(${isStill ? 0 : interpolate(tileIn(0), [0, 1], [18, 0])}px)`,
         }}
       >
         <span>このあと順位順に理由を紹介</span>
-        <span style={{color: GOLD}}>▶</span>
+        <span
+          style={{
+            color: GOLD,
+            display: 'inline-block',
+            transform: `translateX(${arrowBounce}px)`,
+          }}
+        >
+          ▶
+        </span>
       </div>
     </div>
   );
