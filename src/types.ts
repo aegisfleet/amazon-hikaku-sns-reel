@@ -69,7 +69,9 @@ export type WeeklyReelProps = {
   products: ProductProps[];
   /**
    * Audio filenames under public/, aligned as
-   * [hook, product1, ..., productN, closing]. Optional.
+   * [hook, product1, ..., productN, closing] in rank order (1..N).
+   * Presentation is a countdown (lowest rank first, Rank 1 last);
+   * each product's narration follows it. Optional.
    */
   narrationSegments?: string[];
   bgm?: string;

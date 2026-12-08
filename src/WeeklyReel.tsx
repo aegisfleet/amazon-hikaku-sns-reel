@@ -120,8 +120,9 @@ const ProductSegment: React.FC<{
 };
 
 /**
- * Weekly reel: energetic lineup hook, punchy cut-in wipes between ranks,
- * BGM silence break + impact flash + camera shake on Rank 1 reveal,
+ * Weekly reel: energetic lineup hook, countdown presentation from the
+ * lowest rank up to Rank 1, punchy cut-in wipes between ranks,
+ * impact flash + camera shake on the Rank 1 reveal,
  * synced procedural SE, and symmetrically centered closing CTA.
  */
 export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
@@ -131,14 +132,23 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
     weeklyTiming(props.products.length, props.segmentDurations ?? []);
   const segments = props.narrationSegments ?? [];
 
+  // Countdown presentation: introduce from the lowest rank up to Rank 1.
+  // props.products and narrationSegments stay in rank order (1..N); only
+  // the on-screen order is reversed, and each product keeps its own
+  // narration segment and segment length.
+  const order = props.products
+    .map((p, i) => ({i, rank: p.rank ?? i + 1}))
+    .sort((a, b) => b.rank - a.rank)
+    .map(({i}) => i);
+
   let cursor = 0;
   const hookFrom = cursor;
   cursor += timing.hookFrames;
-  const productFrom = timing.productFrames.map((f) => {
-    const from = cursor;
-    cursor += f;
-    return from;
-  });
+  const productFrom: number[] = new Array(props.products.length);
+  for (const i of order) {
+    productFrom[i] = cursor;
+    cursor += timing.productFrames[i];
+  }
   const closingFrom = cursor;
 
   const rank1Index = props.products.findIndex((p, i) => (p.rank ?? i + 1) === 1);
@@ -166,17 +176,20 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
             frames={timing.hookFrames}
           />
         </Sequence>
-        {props.products.map((p, i) => (
+        {order.map((i, slot) => (
           <Sequence
             key={i}
             from={productFrom[i]}
             durationInFrames={timing.productFrames[i]}
           >
             <ProductSegment
-              product={p}
+              product={{
+                ...props.products[i],
+                rank: props.products[i].rank ?? i + 1,
+              }}
               frames={timing.productFrames[i]}
               narrationFrames={timing.productNarrationFrames[i]}
-              index={i}
+              index={slot}
             />
           </Sequence>
         ))}

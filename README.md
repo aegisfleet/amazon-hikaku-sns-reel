@@ -68,8 +68,11 @@ Structured for SNS discovery and site conversion:
 
 ## WeeklyReel props (narration-synced, 1080x1920, 30fps)
 
-Best-N lineup hook readable from frame 0 (Rank 1 accented), per-product B
-cover + reason telop + Pochi PiP, symmetrically centered closing CTA.
+Best-N lineup hook readable from frame 0 (Rank 1 accented), then a
+countdown presentation from the lowest rank up to Rank 1 (per-product B
+cover + reason telop + Pochi PiP), symmetrically centered closing CTA.
+`products` and `narrationSegments` stay in rank order (1..N); only the
+on-screen introduction order is reversed.
 
 ```json
 {

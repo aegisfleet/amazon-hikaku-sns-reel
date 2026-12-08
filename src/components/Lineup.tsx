@@ -250,7 +250,11 @@ export const Lineup: React.FC<{
           transform: `translateY(${isStill ? 0 : interpolate(tileIn(0), [0, 1], [18, 0])}px)`,
         }}
       >
-        <span>このあと順位順に理由を紹介</span>
+        <span>
+          このあと
+          {Math.max(...products.map((p, i) => p.rank ?? i + 1))}
+          位から順に理由を紹介
+        </span>
         <span
           style={{
             color: GOLD,
