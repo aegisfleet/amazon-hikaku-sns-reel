@@ -9,6 +9,7 @@ import {
 } from 'remotion';
 import {ProductProps} from '../types';
 import {FONT_FAMILY, GOLD, NAVY, RED, WHITE} from '../theme';
+import {FollowPill} from './Engagement';
 import {DisclaimerNote, RadialSunburst, SparkleCluster} from './Motion';
 import {PochiBadge} from './PochiBadge';
 
@@ -253,8 +254,9 @@ export const Lineup: React.FC<{
         <span>
           このあと
           {Math.max(...products.map((p, i) => p.rank ?? i + 1))}
-          位から順に理由を紹介
+          位から紹介
         </span>
+        <FollowPill />
         <span
           style={{
             color: GOLD,

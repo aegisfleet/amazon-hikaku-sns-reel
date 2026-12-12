@@ -13,6 +13,7 @@ import {Bgm} from './components/Bgm';
 import {CautionScene} from './components/CautionScene';
 import {Closing} from './components/Closing';
 import {CoverCard, useZoomProgress} from './components/CoverCard';
+import {SavePill} from './components/Engagement';
 import {HookScene} from './components/HookScene';
 import {
   AnimatedStripeBackground,
@@ -116,6 +117,7 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
       >
         <CoverCard product={props} zoom={zoom} />
       </div>
+      <SavePill top={1294} appearAt={timing.narrationStartFrame + 12} />
       <DisclaimerNote top={1330} />
       <Telop
         text={props.reason}
@@ -316,6 +318,7 @@ export const SafeZoneDaily: React.FC<DailyReelProps> = (props) => {
       >
         <CoverCard product={props} isStill />
       </div>
+      <SavePill top={1294} isStill />
       <DisclaimerNote top={1330} />
       <Telop
         text={props.reason}

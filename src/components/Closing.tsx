@@ -8,6 +8,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {FONT_FAMILY, GOLD, NAVY, SITE_NAME, WHITE} from '../theme';
+import {BookmarkIcon} from './Engagement';
 import {
   ConfettiBurst,
   DisclaimerNote,
@@ -145,10 +146,31 @@ export const Closing: React.FC<{text: string; isStill?: boolean}> = ({
             width: `${isStill ? 66 : interpolate(frame, [18, 36], [0, 66], clamp)}%`,
           }}
         />
+        {/* Save prompt (2026-12-13): display-only, narration unchanged */}
+        <div
+          style={{
+            marginTop: 18,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            color: GOLD,
+            fontFamily: FONT_FAMILY,
+            fontWeight: 800,
+            fontSize: 32,
+            opacity: isStill
+              ? 1
+              : interpolate(frame, [22, 32], [0, 1], clamp),
+            transform: `translateY(${isStill ? 0 : interpolate(frame, [22, 34], [14, 0], clamp)}px)`,
+          }}
+        >
+          <BookmarkIcon size={30} />
+          <span>買う前に保存して、比較してね</span>
+        </div>
         {/* Centered CTA pill with TapRipple cue */}
         <div
           style={{
-            marginTop: 20,
+            marginTop: 16,
             display: 'flex',
             justifyContent: 'center',
           }}

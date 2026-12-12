@@ -13,6 +13,7 @@ import {
 import {Bgm} from './components/Bgm';
 import {Closing} from './components/Closing';
 import {CoverCard, useZoomProgress} from './components/CoverCard';
+import {SavePill} from './components/Engagement';
 import {Lineup} from './components/Lineup';
 import {
   AnimatedStripeBackground,
@@ -82,6 +83,13 @@ const ProductSegment: React.FC<{
         <CoverCard product={product} zoom={zoom} isStill={isStill} />
       </div>
       <HookLabel text={`第${rank}位`} top={148} isStill={isStill} />
+      {rank === 1 ? (
+        <SavePill
+          top={1294}
+          appearAt={WEEKLY_NARRATION_OFFSET + 12}
+          isStill={isStill}
+        />
+      ) : null}
       <DisclaimerNote top={1330} />
       <Telop
         text={product.reason}

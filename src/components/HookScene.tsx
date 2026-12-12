@@ -15,6 +15,7 @@ import {
   RadialSunburst,
   SparkleCluster,
 } from './Motion';
+import {FollowPill} from './Engagement';
 import {PochiBadge} from './PochiBadge';
 import {Starburst} from './Starburst';
 
@@ -115,7 +116,6 @@ export const HookScene: React.FC<{
 
   // Bottom bar slides in swiftly from left
   const barX = isStill ? 0 : interpolate(pop, [0, 1], [-180, 0]);
-  const arrowBounce = isStill ? 0 : Math.abs(Math.sin(frame / 5)) * 10;
   const qBounce = isStill ? 0 : Math.sin(frame / 6) * 6;
 
   const em = [...hook].reduce(
@@ -308,15 +308,13 @@ export const HookScene: React.FC<{
         }}
       />
 
-      {/* Bottom expectation bar (cut-in slide + arrow bounce) */}
+      {/* Series identity + follow prompt (opening seconds, 2026-12-13) */}
       <div
         style={{
           position: 'absolute',
-          left: 0,
+          left: 230,
           top: 1246,
-          width: 1080,
-          display: 'flex',
-          justifyContent: 'center',
+          width: 790,
           transform: `translateX(${barX}px)`,
         }}
       >
@@ -325,25 +323,21 @@ export const HookScene: React.FC<{
             backgroundColor: GOLD,
             color: NAVY,
             fontWeight: 800,
-            fontSize: 34,
-            padding: '16px 40px',
+            fontSize: 32,
+            padding: '14px 24px',
             borderRadius: 999,
             border: `4px solid ${NAVY}`,
             boxShadow: '0 8px 18px rgba(23,43,74,0.22)',
+            boxSizing: 'border-box',
             display: 'flex',
             alignItems: 'center',
-            gap: 10,
+            justifyContent: 'center',
+            gap: 14,
+            whiteSpace: 'nowrap',
           }}
         >
-          <span>徹底比較で見つけた1台を紹介</span>
-          <span
-            style={{
-              display: 'inline-block',
-              transform: `translateX(${arrowBounce}px)`,
-            }}
-          >
-            ▶
-          </span>
+          <span>毎日18時 Amazon商品を採点中</span>
+          <FollowPill />
         </div>
       </div>
 
