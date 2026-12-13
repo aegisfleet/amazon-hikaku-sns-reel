@@ -23,7 +23,8 @@ export const Lineup: React.FC<{
   products: ProductProps[];
   frames?: number;
   isStill?: boolean;
-}> = ({periodLabel, products, isStill = false}) => {
+  variant?: 'best' | 'worst';
+}> = ({periodLabel, products, isStill = false, variant = 'best'}) => {
   const n = products.length;
   const tileW = 468;
   const tileH = 306;
@@ -82,7 +83,7 @@ export const Lineup: React.FC<{
         }}
       >
         <div style={{color: WHITE, fontWeight: 800, fontSize: 54}}>
-          今週の調査ベスト{n}
+          今週の調査{variant === 'worst' ? 'ワースト' : 'ベスト'}{n}
         </div>
       </div>
       <div

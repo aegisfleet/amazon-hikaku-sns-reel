@@ -42,7 +42,8 @@ const ProductSegment: React.FC<{
   narrationFrames: number;
   index: number;
   isStill?: boolean;
-}> = ({product, frames, narrationFrames, index, isStill = false}) => {
+  variant?: 'best' | 'worst';
+}> = ({product, frames, narrationFrames, index, isStill = false, variant = 'best'}) => {
   const zoom = useZoomProgress(frames);
   const pose = index % 2 === 0 ? 'pochi-point.webp' : 'pochi-check.webp';
   const rawFrame = useCurrentFrame();
@@ -85,6 +86,7 @@ const ProductSegment: React.FC<{
       <HookLabel text={`第${rank}位`} top={148} isStill={isStill} />
       {rank === 1 ? (
         <SavePill
+          text={variant === 'worst' ? '保存して回避してね' : undefined}
           top={1294}
           appearAt={WEEKLY_NARRATION_OFFSET + 12}
           isStill={isStill}
@@ -92,6 +94,7 @@ const ProductSegment: React.FC<{
       ) : null}
       <DisclaimerNote top={1330} />
       <Telop
+        label={variant === 'worst' ? '✕ 低得点の理由' : undefined}
         text={product.reason}
         appearAt={isStill ? 0 : WEEKLY_NARRATION_OFFSET}
         narrationFrames={narrationFrames}
@@ -182,6 +185,7 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
             periodLabel={props.periodLabel}
             products={props.products}
             frames={timing.hookFrames}
+            variant={props.variant}
           />
         </Sequence>
         {order.map((i, slot) => (
@@ -198,11 +202,19 @@ export const WeeklyReel: React.FC<WeeklyReelProps> = (props) => {
               frames={timing.productFrames[i]}
               narrationFrames={timing.productNarrationFrames[i]}
               index={slot}
+              variant={props.variant}
             />
           </Sequence>
         ))}
         <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
-          <Closing text="採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週土曜にベスト5を投稿中、フォローしてね" />
+          <Closing
+            text={
+              props.closingText ??
+              (props.variant === 'worst'
+                ? '採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週日曜にワースト5を投稿中、フォローしてね'
+                : '採点内訳と全商品の詳細比較はプロフィールのリンクから。毎週土曜にベスト5を投稿中、フォローしてね')
+            }
+          />
         </Sequence>
       </CameraShake>
 
@@ -273,6 +285,7 @@ export const WeeklyCover: React.FC<WeeklyReelProps> = (props) => {
         periodLabel={props.periodLabel}
         products={props.products}
         isStill
+        variant={props.variant}
       />
     </AnimatedStripeBackground>
   );
@@ -291,6 +304,7 @@ export const SafeZoneWeekly: React.FC<WeeklyReelProps> = (props) => {
           narrationFrames={90}
           index={0}
           isStill
+          variant={props.variant}
         />
       ) : null}
       <SafeZoneOverlay />
@@ -307,6 +321,7 @@ export const SafeZoneWeeklyHook: React.FC<WeeklyReelProps> = (props) => {
         periodLabel={props.periodLabel}
         products={props.products}
         isStill
+        variant={props.variant}
       />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>

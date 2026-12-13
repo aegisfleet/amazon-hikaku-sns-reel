@@ -27,6 +27,7 @@ export const Telop: React.FC<{
   width?: number;
   paddingRight?: number;
   isStill?: boolean;
+  label?: string;
 }> = ({
   text,
   appearAt = 10,
@@ -35,6 +36,7 @@ export const Telop: React.FC<{
   width = 960,
   paddingRight = 44,
   isStill = false,
+  label = '✓ 高得点の理由',
 }) => {
   const em = [...text].reduce(
     (acc, ch) => acc + (ch.charCodeAt(0) > 0xff ? 1 : 0.55),
@@ -130,7 +132,7 @@ export const Telop: React.FC<{
             gap: 14,
           }}
         >
-          <span>✓ 高得点の理由</span>
+          <span>{label}</span>
           <AudioWaveBars active={isSpeaking} color={GOLD} height={22} />
         </div>
         <div

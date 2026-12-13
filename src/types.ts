@@ -66,6 +66,10 @@ export type WeeklyTiming = {
 
 export type WeeklyReelProps = {
   periodLabel: string;
+  /** 'best' (Saturday) or 'worst' (Sunday low-score edition). Default 'best'. */
+  variant?: 'best' | 'worst';
+  /** Closing card text. Defaults to the Saturday best-5 wording. */
+  closingText?: string;
   products: ProductProps[];
   /**
    * Audio filenames under public/, aligned as

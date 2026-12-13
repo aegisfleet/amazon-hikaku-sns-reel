@@ -336,7 +336,7 @@ export const HookScene: React.FC<{
             whiteSpace: 'nowrap',
           }}
         >
-          <span>毎日18時 Amazon商品を採点中</span>
+          <span>平日18時 Amazon商品を採点中</span>
           <FollowPill />
         </div>
       </div>
