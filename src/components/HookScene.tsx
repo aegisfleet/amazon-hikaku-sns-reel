@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Img,
+  OffthreadVideo,
   interpolate,
   interpolateColors,
   spring,
@@ -53,10 +54,12 @@ export const HookScene: React.FC<{
   category: string;
   hook: string;
   illustration: string;
+  /** Generated hook clip; replaces the illustration in the teaser frame. */
+  hookVideo?: string;
   score: number;
   frames: number;
   isStill?: boolean;
-}> = ({category, hook, illustration, score, frames, isStill = false}) => {
+}> = ({category, hook, illustration, hookVideo, score, frames, isStill = false}) => {
   const rawFrame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const frame = isStill ? 24 : rawFrame;
@@ -241,16 +244,31 @@ export const HookScene: React.FC<{
           justifyContent: 'center',
         }}
       >
-        <Img
-          src={staticFile(illustration)}
-          style={{
-            maxWidth: 670,
-            maxHeight: 396,
-            objectFit: 'contain',
-            filter: `blur(${illBlur}px) drop-shadow(${-illRotateY * 2}px 14px 18px rgba(23,43,74,0.22))`,
-            transform: `perspective(900px) rotateY(${illRotateY}deg) scale(${illScale})`,
-          }}
-        />
+        {hookVideo && !isStill ? (
+          <OffthreadVideo
+            src={staticFile(hookVideo)}
+            muted
+            startFrom={18}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+            }}
+          />
+        ) : (
+          <Img
+            src={staticFile(illustration)}
+            style={{
+              maxWidth: 670,
+              maxHeight: 396,
+              objectFit: 'contain',
+              filter: `blur(${illBlur}px) drop-shadow(${-illRotateY * 2}px 14px 18px rgba(23,43,74,0.22))`,
+              transform: `perspective(900px) rotateY(${illRotateY}deg) scale(${illScale})`,
+            }}
+          />
+        )}
         {/* AF Focus Corner Marks */}
         {[
           {left: 22 - cornerSpread, top: 22 - cornerSpread, bt: true, bl: true},

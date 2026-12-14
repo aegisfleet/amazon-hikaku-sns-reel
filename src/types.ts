@@ -34,6 +34,12 @@ export type DailyTiming = {
 
 export type DailyReelProps = ProductProps & {
   /**
+   * Optional generated hook clip (filename under public/, render script stages
+   * absolute paths there). When set, Act 1 shows this video in the teaser
+   * frame instead of the product illustration (2026-12-14).
+   */
+  hookVideo?: string;
+  /**
    * Audio filenames under public/, aligned to the active scenes in order:
    * - With hook & caution: [hook, reason, caution, closing]
    * - With hook only:      [hook, reason, closing]

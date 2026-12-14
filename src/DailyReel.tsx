@@ -192,6 +192,7 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
               category={props.category}
               hook={props.hook!}
               illustration={props.illustration}
+              hookVideo={props.hookVideo}
               score={props.score}
               frames={timing.hookFrames}
             />
@@ -344,6 +345,7 @@ export const SafeZoneDailyHook: React.FC<DailyReelProps> = (props) => {
         category={props.category}
         hook={props.hook ?? `${props.category}選びで迷ったら？`}
         illustration={props.illustration}
+        hookVideo={props.hookVideo}
         score={props.score}
         frames={72}
         isStill

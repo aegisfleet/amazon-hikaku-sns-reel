@@ -131,6 +131,9 @@ const validateProps = () => {
     if (props.narration && !resolveAssetFile(props.narration)) {
       errors.push(`props.narration: audio file not found ("${props.narration}")`);
     }
+    if (props.hookVideo && !resolveAssetFile(props.hookVideo)) {
+      errors.push(`props.hookVideo: video file not found ("${props.hookVideo}")`);
+    }
     if (Array.isArray(props.narrationSegments)) {
       const hasHook = Boolean(props.hook && props.hook.trim().length > 0);
       const hasCaution = Boolean(props.caution && props.caution.trim().length > 0);
@@ -296,6 +299,7 @@ const estimateWeeklyFrames = (productCount, segmentSeconds, maxFrames) => {
 const isStill = STILL_COMPS.has(comp);
 
 if (props.illustration) props.illustration = stage(props.illustration);
+if (props.hookVideo) props.hookVideo = stage(props.hookVideo);
 if (props.bgm) props.bgm = stage(props.bgm);
 
 if (!isStill && DAILY_COMPS.has(comp)) {
