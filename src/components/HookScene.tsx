@@ -20,10 +20,13 @@ import {FollowPill} from './Engagement';
 import {PochiBadge} from './PochiBadge';
 import {Starburst} from './Starburst';
 
-/** Tokenize hook headline to highlight only '?' in RED (numbers stay plain). */
+/**
+ * Tokenize hook headline: **emphasis** in GOLD, '?' in RED, rest plain.
+ * Emphasis is opt-in via props hook markup, e.g. "**2人協力**の3Dアクションは？".
+ */
 const tokenizeHook = (text: string) => {
-  const regex = /([？?])/g;
-  const tokens: {text: string; kind: 'num' | 'q' | 'plain'}[] = [];
+  const regex = /(\*\*[^*]+\*\*|[？?])/g;
+  const tokens: {text: string; kind: 'em' | 'q' | 'plain'}[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(text)) !== null) {
@@ -31,10 +34,11 @@ const tokenizeHook = (text: string) => {
       tokens.push({text: text.slice(lastIndex, match.index), kind: 'plain'});
     }
     const val = match[0];
-    tokens.push({
-      text: val,
-      kind: val === '？' || val === '?' ? 'q' : 'num',
-    });
+    if (val.startsWith('**')) {
+      tokens.push({text: val.slice(2, -2), kind: 'em'});
+    } else {
+      tokens.push({text: val, kind: 'q'});
+    }
     lastIndex = match.index + val.length;
   }
   if (lastIndex < text.length) {
@@ -189,7 +193,7 @@ export const HookScene: React.FC<{
           }}
         >
           {tokens.map((tok, i) => {
-            if (tok.kind === 'num') {
+            if (tok.kind === 'em') {
               return (
                 <span
                   key={i}
