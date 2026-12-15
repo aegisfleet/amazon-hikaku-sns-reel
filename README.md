@@ -1,5 +1,7 @@
 # amazon-hikaku reel-studio
 
+運用ルール（選定・台本・投稿手順・環境移行）は [docs/OPERATIONS.md](docs/OPERATIONS.md) を参照。
+
 Remotion templates for the @amazon_hikaku SNS reels (B design).
 Swap the illustration + text in a props JSON, render an MP4 or cover PNG —
 no ffmpeg filter graph editing. Design constants are ported 1:1 from
