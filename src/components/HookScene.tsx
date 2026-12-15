@@ -20,9 +20,9 @@ import {FollowPill} from './Engagement';
 import {PochiBadge} from './PochiBadge';
 import {Starburst} from './Starburst';
 
-/** Tokenize hook headline to highlight numbers/units in GOLD and '?' in RED. */
+/** Tokenize hook headline to highlight only '?' in RED (numbers stay plain). */
 const tokenizeHook = (text: string) => {
-  const regex = /(\d[\d,.\-]*[万円点%倍選本台個秒分時間]*|[？?])/g;
+  const regex = /([？?])/g;
   const tokens: {text: string; kind: 'num' | 'q' | 'plain'}[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
