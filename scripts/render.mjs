@@ -137,7 +137,8 @@ const validateProps = () => {
     if (Array.isArray(props.narrationSegments)) {
       const hasHook = Boolean(props.hook && props.hook.trim().length > 0);
       const hasCaution = Boolean(props.caution && props.caution.trim().length > 0);
-      const maxSegs = (hasHook ? 1 : 0) + 1 + (hasCaution ? 1 : 0) + 1;
+      const pointCount = Math.max(1, Array.isArray(props.points) ? props.points.length : 1);
+      const maxSegs = (hasHook ? 1 : 0) + pointCount + (hasCaution ? 1 : 0) + 1;
       if (props.narrationSegments.length < 1 || props.narrationSegments.length > maxSegs) {
         errors.push(
           `props.narrationSegments: expected 1..${maxSegs} entries matching active acts (got ${props.narrationSegments.length})`,
@@ -321,7 +322,10 @@ if (!isStill && DAILY_COMPS.has(comp)) {
   const durs = props.segmentDurations ?? [];
   let idx = 0;
   const hookSec = hasHook ? (durs[idx++] ?? null) : null;
-  const reasonSec = durs[idx++] ?? props.narrationSeconds ?? null;
+  const pointCount = Math.max(1, Array.isArray(props.points) ? props.points.length : 1);
+  const pointSecs = [];
+  for (let i = 0; i < pointCount; i++) pointSecs.push(durs[idx++] ?? null);
+  const reasonSec = pointSecs[0] ?? props.narrationSeconds ?? null;
   const cautionSec = hasCaution ? (durs[idx++] ?? null) : null;
   const closingSec = durs[idx] ?? null;
 
@@ -331,9 +335,15 @@ if (!isStill && DAILY_COMPS.has(comp)) {
       ? Math.max(Math.round(1.8 * 30), 4 + Math.ceil(hookSec * 30) + Math.round(0.4 * 30))
       : Math.round(2.4 * 30);
   const mainFrames =
-    reasonSec && reasonSec > 0
-      ? Math.max(Math.round(4.0 * 30), 10 + Math.ceil(reasonSec * 30) + Math.round(0.7 * 30))
-      : Math.round(6.5 * 30);
+    pointCount > 1
+      ? pointSecs.reduce(
+          (sum, sec, i) =>
+            sum + (i === 0 ? 10 : 6) + (sec && sec > 0 ? Math.ceil(sec * 30) : Math.round(4 * 30)) + 15,
+          0,
+        )
+      : reasonSec && reasonSec > 0
+        ? Math.max(Math.round(4.0 * 30), 10 + Math.ceil(reasonSec * 30) + Math.round(0.7 * 30))
+        : Math.round(6.5 * 30);
   const cautionFrames = !hasCaution
     ? 0
     : cautionSec && cautionSec > 0

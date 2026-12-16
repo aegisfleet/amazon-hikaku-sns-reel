@@ -40,10 +40,19 @@ const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
     probeOrFallback(resolved.cautionAudio, resolved.slots.cautionSec),
     probeOrFallback(resolved.closingAudio, resolved.slots.closingSec),
   ]);
+  const pointSecs =
+    resolved.pointAudios.length > 1
+      ? await Promise.all(
+          resolved.pointAudios.map((audio, i) =>
+            probeOrFallback(audio, resolved.slots.pointSecs?.[i] ?? null),
+          ),
+        )
+      : undefined;
 
   const timing = dailyTiming(resolved.hasHook, resolved.hasCaution, {
     hookSec,
     reasonSec,
+    pointSecs,
     cautionSec,
     closingSec,
   });

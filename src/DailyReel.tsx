@@ -51,9 +51,16 @@ export const resolveDailyAudio = (props: DailyReelProps) => {
     const hookSec = hasHook ? (durs[idx] ?? null) : null;
     if (hasHook) idx += 1;
 
-    const reasonAudio = segs[idx] ?? props.narration;
-    const reasonSec = durs[idx] ?? props.narrationSeconds ?? null;
-    idx += 1;
+    const pointCount = Math.max(1, props.points?.length ?? 1);
+    const pointAudios: (string | undefined)[] = [];
+    const pointSecs: (number | null)[] = [];
+    for (let i = 0; i < pointCount; i++) {
+      pointAudios.push(segs[idx]);
+      pointSecs.push(durs[idx] ?? null);
+      idx += 1;
+    }
+    const reasonAudio = pointAudios[0] ?? props.narration;
+    const reasonSec = pointSecs[0] ?? props.narrationSeconds ?? null;
 
     const cautionAudio = hasCaution ? segs[idx] : undefined;
     const cautionSec = hasCaution ? (durs[idx] ?? null) : null;
@@ -67,9 +74,16 @@ export const resolveDailyAudio = (props: DailyReelProps) => {
       hasCaution,
       hookAudio,
       reasonAudio,
+      pointAudios,
       cautionAudio,
       closingAudio,
-      slots: {hookSec, reasonSec, cautionSec, closingSec},
+      slots: {
+        hookSec,
+        reasonSec,
+        pointSecs: pointCount > 1 ? pointSecs : undefined,
+        cautionSec,
+        closingSec,
+      },
     };
   }
 
@@ -78,6 +92,7 @@ export const resolveDailyAudio = (props: DailyReelProps) => {
     hasCaution,
     hookAudio: undefined,
     reasonAudio: props.narration,
+    pointAudios: [props.narration],
     cautionAudio: undefined,
     closingAudio: undefined,
     slots: {
@@ -119,14 +134,65 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
       </div>
       <SavePill top={1294} appearAt={timing.narrationStartFrame + 12} />
       <DisclaimerNote top={1330} />
-      <Telop
-        text={props.reason}
-        appearAt={timing.narrationStartFrame}
-        narrationFrames={timing.narrationFrames}
-        top={1360}
-        width={960}
-        paddingRight={48}
-      />
+      {(() => {
+        const points = props.points ?? [];
+        if (points.length > 1 && timing.pointFrames.length === points.length) {
+          let start = 0;
+          let current = points.length - 1;
+          let currentStart = 0;
+          for (let i = 0; i < points.length; i++) {
+            if (frame < start + timing.pointFrames[i]) {
+              current = i;
+              currentStart = start;
+              break;
+            }
+            start += timing.pointFrames[i];
+            currentStart = start - timing.pointFrames[i];
+          }
+          const lead = current === 0 ? timing.narrationStartFrame : 6;
+          return (
+            <>
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 1308,
+                  left: 60,
+                  backgroundColor: GOLD,
+                  color: '#14213D',
+                  fontWeight: 800,
+                  fontSize: 34,
+                  borderRadius: 999,
+                  padding: '6px 22px',
+                }}
+              >
+                おすすめ理由 {current + 1}/{points.length}
+              </div>
+              <Telop
+                key={current}
+                text={points[current]}
+                appearAt={currentStart + lead}
+                narrationFrames={Math.max(
+                  1,
+                  timing.pointFrames[current] - lead - 15,
+                )}
+                top={1360}
+                width={960}
+                paddingRight={48}
+              />
+            </>
+          );
+        }
+        return (
+          <Telop
+            text={props.reason}
+            appearAt={timing.narrationStartFrame}
+            narrationFrames={timing.narrationFrames}
+            top={1360}
+            width={960}
+            paddingRight={48}
+          />
+        );
+      })()}
     </AbsoluteFill>
   );
 };
@@ -257,11 +323,26 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
           <Audio src={staticFile(resolved.hookAudio)} volume={NARRATION_VOLUME} />
         </Sequence>
       ) : null}
-      {resolved.reasonAudio ? (
-        <Sequence from={mainFrom + timing.narrationStartFrame}>
-          <Audio src={staticFile(resolved.reasonAudio)} volume={NARRATION_VOLUME} />
-        </Sequence>
-      ) : null}
+      {timing.pointFrames.length > 1
+        ? resolved.pointAudios.map((audio, i) => {
+            if (!audio) return null;
+            const start =
+              timing.pointFrames.slice(0, i).reduce((a, b) => a + b, 0) +
+              (i === 0 ? timing.narrationStartFrame : 6);
+            return (
+              <Sequence key={i} from={mainFrom + start}>
+                <Audio src={staticFile(audio)} volume={NARRATION_VOLUME} />
+              </Sequence>
+            );
+          })
+        : resolved.reasonAudio ? (
+            <Sequence from={mainFrom + timing.narrationStartFrame}>
+              <Audio
+                src={staticFile(resolved.reasonAudio)}
+                volume={NARRATION_VOLUME}
+              />
+            </Sequence>
+          ) : null}
       {resolved.cautionAudio ? (
         <Sequence from={cautionFrom + timing.cautionNarrationOffset}>
           <Audio src={staticFile(resolved.cautionAudio)} volume={NARRATION_VOLUME} />

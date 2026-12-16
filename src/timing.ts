@@ -48,6 +48,8 @@ export const probeAudioDuration = async (
 export type DailyAudioSlots = {
   hookSec: number | null;
   reasonSec: number | null;
+  /** Per-point narration seconds when props.points is used. */
+  pointSecs?: (number | null)[];
   cautionSec: number | null;
   closingSec: number | null;
 };
@@ -62,6 +64,7 @@ export const dailyTiming = (
   slots: DailyAudioSlots = {
     hookSec: null,
     reasonSec: null,
+    pointSecs: undefined,
     cautionSec: null,
     closingSec: null,
   },
@@ -82,15 +85,26 @@ export const dailyTiming = (
       ? Math.ceil(slots.hookSec * FPS)
       : Math.max(1, hookFrames - DAILY_HOOK_NARRATION_OFFSET - 10);
 
+  const pointFrames =
+    slots.pointSecs && slots.pointSecs.length > 1
+      ? slots.pointSecs.map((sec, i) => {
+          const lead = i === 0 ? DAILY_NARRATION_START_FRAME : 6;
+          const narration =
+            sec && sec > 0 ? Math.ceil(sec * FPS) : Math.round(4 * FPS);
+          return lead + narration + 15;
+        })
+      : [];
   const mainFrames =
-    slots.reasonSec && slots.reasonSec > 0
-      ? Math.max(
-          DAILY_MIN_MAIN_FRAMES,
-          DAILY_NARRATION_START_FRAME +
-            Math.ceil(slots.reasonSec * FPS) +
-            Math.round(0.7 * FPS),
-        )
-      : DAILY_DEFAULT_MAIN_FRAMES;
+    pointFrames.length > 0
+      ? pointFrames.reduce((a, b) => a + b, 0)
+      : slots.reasonSec && slots.reasonSec > 0
+        ? Math.max(
+            DAILY_MIN_MAIN_FRAMES,
+            DAILY_NARRATION_START_FRAME +
+              Math.ceil(slots.reasonSec * FPS) +
+              Math.round(0.7 * FPS),
+          )
+        : DAILY_DEFAULT_MAIN_FRAMES;
 
   const narrationFrames =
     slots.reasonSec && slots.reasonSec > 0
@@ -126,6 +140,7 @@ export const dailyTiming = (
   return {
     hookFrames,
     mainFrames,
+    pointFrames,
     cautionFrames,
     closingFrames,
     hookNarrationOffset: DAILY_HOOK_NARRATION_OFFSET,

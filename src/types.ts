@@ -21,6 +21,8 @@ export type ProductProps = {
 export type DailyTiming = {
   hookFrames: number;
   mainFrames: number;
+  /** Per-point scene lengths inside the main act (presentation points). */
+  pointFrames: number[];
   cautionFrames: number;
   closingFrames: number;
   hookNarrationOffset: number;
@@ -39,6 +41,12 @@ export type DailyReelProps = ProductProps & {
    * frame instead of the product illustration (2026-12-14).
    */
   hookVideo?: string;
+  /**
+   * Presentation points (telops, 2-3) shown one by one in the main act.
+   * When set, narrationSegments align as [hook?, ...points, caution?, closing]
+   * and `reason` should mirror points[0] for cover/legacy use.
+   */
+  points?: string[];
   /**
    * Audio filenames under public/, aligned to the active scenes in order:
    * - With hook & caution: [hook, reason, caution, closing]
