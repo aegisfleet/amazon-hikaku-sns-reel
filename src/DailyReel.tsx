@@ -29,7 +29,9 @@ import {SafeZoneOverlay} from './components/SafeZoneOverlay';
 import {Telop} from './components/Telop';
 import {useLoadFonts} from './fonts';
 import {SE_IMPACT, SE_POP, SE_SPARKLE, SE_WHOOSH} from './se';
-import {GOLD, RED} from './theme';
+import {FONT_FAMILY, GOLD, NAVY, RED, WHITE} from './theme';
+import {Img} from 'remotion';
+import {Starburst} from './components/Starburst';
 import {dailyTiming} from './timing';
 import {DailyReelProps, DailyTiming} from './types';
 
@@ -117,21 +119,149 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
     config: {damping: 16, stiffness: 200},
     durationInFrames: 14,
   });
+  // Current presentation point (for per-point visual variety, 2026-12-17:
+  // same picture through all points bores viewers; rotate 引き→寄り→ポち).
+  const points = props.points ?? [];
+  const hasPoints =
+    points.length > 1 && timing.pointFrames.length === points.length;
+  let currentPoint = 0;
+  let pointStart = 0;
+  if (hasPoints) {
+    let acc = 0;
+    for (let i = 0; i < points.length; i++) {
+      if (frame < acc + timing.pointFrames[i]) {
+        currentPoint = i;
+        pointStart = acc;
+        break;
+      }
+      acc += timing.pointFrames[i];
+      currentPoint = i;
+      pointStart = acc - timing.pointFrames[i];
+    }
+  }
+  const localFrame = frame - pointStart;
+  const pointEnter = spring({
+    frame: localFrame,
+    fps,
+    config: {damping: 15, stiffness: 190},
+    durationInFrames: 14,
+  });
+  const variant = hasPoints ? currentPoint % 3 : 0;
   return (
     <AbsoluteFill>
       <KineticWatermark label={`${props.score}PT`} opacity={0.075} />
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 190,
-          width: 1080,
-          transformOrigin: 'top center',
-          transform: `translateY(${interpolate(enter, [0, 1], [18, 0])}px) scale(0.91)`,
-        }}
-      >
-        <CoverCard product={props} zoom={zoom} />
-      </div>
+      {variant === 0 ? (
+        <div
+          key={`v0-${currentPoint}`}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 190,
+            width: 1080,
+            transformOrigin: 'top center',
+            transform: `translateY(${interpolate(enter, [0, 1], [18, 0])}px) scale(0.91)`,
+          }}
+        >
+          <CoverCard product={props} zoom={zoom} />
+        </div>
+      ) : variant === 1 ? (
+        // 寄り: illustration close-up filling the frame, slow pan
+        <div
+          key={`v1-${currentPoint}`}
+          style={{
+            position: 'absolute',
+            left: 60,
+            top: 230,
+            width: 960,
+            height: 980,
+            borderRadius: 36,
+            overflow: 'hidden',
+            border: `8px solid ${NAVY}`,
+            boxShadow: '0 24px 60px rgba(20,33,61,0.35)',
+            transform: `translateY(${interpolate(pointEnter, [0, 1], [36, 0])}px)`,
+            opacity: pointEnter,
+            backgroundColor: WHITE,
+          }}
+        >
+          <Img
+            src={staticFile(props.illustration)}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${interpolate(localFrame, [0, timing.pointFrames[currentPoint] || 150], [1.25, 1.45])}) translateX(${interpolate(localFrame, [0, timing.pointFrames[currentPoint] || 150], [24, -24])}px)`,
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: 28,
+              bottom: 28,
+              backgroundColor: NAVY,
+              color: WHITE,
+              fontFamily: FONT_FAMILY,
+              fontWeight: 800,
+              fontSize: 40,
+              borderRadius: 999,
+              padding: '10px 28px',
+            }}
+          >
+            {props.name1}
+            {props.name2 ? ` ${props.name2}` : ''}
+          </div>
+        </div>
+      ) : (
+        // ポち: mascot large + score, illustration as a small card
+        <div
+          key={`v2-${currentPoint}`}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 230,
+            width: 1080,
+            height: 980,
+            transform: `translateY(${interpolate(pointEnter, [0, 1], [36, 0])}px)`,
+            opacity: pointEnter,
+          }}
+        >
+          <Img
+            src={staticFile('pochi-check.webp')}
+            style={{
+              position: 'absolute',
+              left: 40,
+              bottom: 0,
+              width: 620,
+              height: 880,
+              objectFit: 'contain',
+              borderRadius: 36,
+              border: `8px solid ${NAVY}`,
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              right: 70,
+              top: 30,
+              width: 380,
+              height: 380,
+              borderRadius: 32,
+              overflow: 'hidden',
+              border: `8px solid ${NAVY}`,
+              backgroundColor: WHITE,
+              transform: 'rotate(3deg)',
+              boxShadow: '0 20px 50px rgba(20,33,61,0.3)',
+            }}
+          >
+            <Img
+              src={staticFile(props.illustration)}
+              style={{width: '100%', height: '100%', objectFit: 'cover'}}
+            />
+          </div>
+          <div style={{position: 'absolute', right: 400, top: 450}}>
+            <Starburst score={props.score} rOut={150} />
+          </div>
+        </div>
+      )}
       <SavePill top={1294} appearAt={timing.narrationStartFrame + 12} />
       <DisclaimerNote top={1330} />
       {(() => {
