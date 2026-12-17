@@ -225,7 +225,7 @@ const MainSegment: React.FC<{props: DailyReelProps; timing: DailyTiming}> = ({
           }}
         >
           <Img
-            src={staticFile('pochi-check.webp')}
+            src={staticFile('pochi-search.webp')}
             style={{
               position: 'absolute',
               left: 40,
