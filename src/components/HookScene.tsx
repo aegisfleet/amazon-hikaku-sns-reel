@@ -194,15 +194,18 @@ export const HookScene: React.FC<{
         >
           {tokens.map((tok, i) => {
             if (tok.kind === 'em') {
+              // fontSize (not transform scale) so the enlarged glyphs reserve
+              // layout width and never overlap following text (2026-12-21).
+              // Plain inline (not inline-block) so a long phrase can wrap.
               return (
                 <span
                   key={i}
                   style={{
                     color: GOLD,
-                    display: 'inline-block',
+                    fontSize: '1.08em',
+                    fontWeight: 900,
                     padding: '0 3px',
                     textShadow: '0 4px 12px rgba(255,211,77,0.35)',
-                    transform: 'scale(1.08)',
                   }}
                 >
                   {tok.text}
@@ -216,9 +219,11 @@ export const HookScene: React.FC<{
                   style={{
                     color: RED,
                     display: 'inline-block',
+                    fontSize: '1.16em',
                     marginLeft: 2,
+                    marginRight: 2,
                     textShadow: `0 0 10px ${WHITE}`,
-                    transform: `scale(1.16) rotate(${qBounce}deg)`,
+                    transform: `rotate(${qBounce}deg)`,
                   }}
                 >
                   {tok.text}
