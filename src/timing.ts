@@ -51,11 +51,12 @@ export type DailyAudioSlots = {
   /** Per-point narration seconds when props.points is used. */
   pointSecs?: (number | null)[];
   cautionSec: number | null;
+  questionSec?: number | null;
   closingSec: number | null;
 };
 
 /**
- * Fits DailyReel up to 4 acts ([hook?, reason, caution?, closing]) directly
+ * Fits DailyReel acts ([hook?, reason, caution?, question?, closing]) directly
  * to each scene's narration duration.
  */
 export const dailyTiming = (
@@ -68,6 +69,7 @@ export const dailyTiming = (
     cautionSec: null,
     closingSec: null,
   },
+  hasQuestion: boolean = false,
 ): DailyTiming => {
   const hookFrames = !hasHook
     ? 0
@@ -127,21 +129,35 @@ export const dailyTiming = (
       ? Math.ceil(slots.cautionSec * FPS)
       : Math.max(1, cautionFrames - DAILY_CAUTION_NARRATION_OFFSET - 14);
 
+  // Two-choice question (2026-12-21 trial): shown/spoken at the start of
+  // the closing act, then the fixed CTA follows.
+  const questionNarrationFrames =
+    slots.questionSec && slots.questionSec > 0
+      ? Math.ceil(slots.questionSec * FPS)
+      : Math.round(2.2 * FPS);
+  const questionFrames = hasQuestion
+    ? DAILY_CLOSING_NARRATION_OFFSET +
+      questionNarrationFrames +
+      Math.round(0.4 * FPS)
+    : 0;
+  const closingNarrationOffset =
+    questionFrames + DAILY_CLOSING_NARRATION_OFFSET;
   const closingFrames =
     slots.closingSec && slots.closingSec > 0
       ? Math.max(
-          DAILY_MIN_CLOSING_FRAMES,
-          DAILY_CLOSING_NARRATION_OFFSET +
+          DAILY_MIN_CLOSING_FRAMES + questionFrames,
+          closingNarrationOffset +
             Math.ceil(slots.closingSec * FPS) +
             Math.round(0.5 * FPS),
         )
-      : DAILY_CLOSING_FRAMES;
+      : DAILY_CLOSING_FRAMES + questionFrames;
 
   return {
     hookFrames,
     mainFrames,
     pointFrames,
     cautionFrames,
+    questionFrames,
     closingFrames,
     hookNarrationOffset: DAILY_HOOK_NARRATION_OFFSET,
     hookNarrationFrames,
@@ -149,7 +165,9 @@ export const dailyTiming = (
     narrationFrames,
     cautionNarrationOffset: DAILY_CAUTION_NARRATION_OFFSET,
     cautionNarrationFrames,
-    closingNarrationOffset: DAILY_CLOSING_NARRATION_OFFSET,
+    questionNarrationOffset: DAILY_CLOSING_NARRATION_OFFSET,
+    questionNarrationFrames: hasQuestion ? questionNarrationFrames : 0,
+    closingNarrationOffset,
   };
 };
 

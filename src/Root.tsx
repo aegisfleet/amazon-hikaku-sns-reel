@@ -34,12 +34,14 @@ const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
     fallback: number | null,
   ) => (file ? ((await probeAudioDuration(file)) ?? fallback) : fallback);
 
-  const [hookSec, reasonSec, cautionSec, closingSec] = await Promise.all([
-    probeOrFallback(resolved.hookAudio, resolved.slots.hookSec),
-    probeOrFallback(resolved.reasonAudio, resolved.slots.reasonSec),
-    probeOrFallback(resolved.cautionAudio, resolved.slots.cautionSec),
-    probeOrFallback(resolved.closingAudio, resolved.slots.closingSec),
-  ]);
+  const [hookSec, reasonSec, cautionSec, questionSec, closingSec] =
+    await Promise.all([
+      probeOrFallback(resolved.hookAudio, resolved.slots.hookSec),
+      probeOrFallback(resolved.reasonAudio, resolved.slots.reasonSec),
+      probeOrFallback(resolved.cautionAudio, resolved.slots.cautionSec),
+      probeOrFallback(resolved.questionAudio, resolved.slots.questionSec ?? null),
+      probeOrFallback(resolved.closingAudio, resolved.slots.closingSec),
+    ]);
   const pointSecs =
     resolved.pointAudios.length > 1
       ? await Promise.all(
@@ -49,13 +51,19 @@ const dailyMetadata: CalculateMetadataFunction<DailyReelProps> = async ({
         )
       : undefined;
 
-  const timing = dailyTiming(resolved.hasHook, resolved.hasCaution, {
-    hookSec,
-    reasonSec,
-    pointSecs,
-    cautionSec,
-    closingSec,
-  });
+  const timing = dailyTiming(
+    resolved.hasHook,
+    resolved.hasCaution,
+    {
+      hookSec,
+      reasonSec,
+      pointSecs,
+      cautionSec,
+      questionSec,
+      closingSec,
+    },
+    resolved.hasQuestion,
+  );
   return {
     durationInFrames: props.durationInFrames ?? dailyTotalFrames(timing),
     props: {...props, _timing: timing},

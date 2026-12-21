@@ -24,6 +24,8 @@ export type DailyTiming = {
   /** Per-point scene lengths inside the main act (presentation points). */
   pointFrames: number[];
   cautionFrames: number;
+  /** Frames allotted to the optional two-choice question before the CTA. */
+  questionFrames: number;
   closingFrames: number;
   hookNarrationOffset: number;
   hookNarrationFrames: number;
@@ -31,6 +33,8 @@ export type DailyTiming = {
   narrationFrames: number;
   cautionNarrationOffset: number;
   cautionNarrationFrames: number;
+  questionNarrationOffset: number;
+  questionNarrationFrames: number;
   closingNarrationOffset: number;
 };
 
@@ -48,7 +52,15 @@ export type DailyReelProps = ProductProps & {
    */
   points?: string[];
   /**
+   * Optional two-choice question telop shown at the start of the closing
+   * act, before the fixed CTA (comment-prompt trial, 2026-12-21).
+   * When set, narrationSegments align as
+   * [hook?, ...points, caution?, question, closing].
+   */
+  question?: string;
+  /**
    * Audio filenames under public/, aligned to the active scenes in order:
+   * - With hook, caution & question: [hook, reason, caution, question, closing]
    * - With hook & caution: [hook, reason, caution, closing]
    * - With hook only:      [hook, reason, closing]
    * - With caution only:   [reason, caution, closing]

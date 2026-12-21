@@ -44,6 +44,7 @@ const DEFAULT_DAILY_CTA =
 export const resolveDailyAudio = (props: DailyReelProps) => {
   const hasHook = Boolean(props.hook && props.hook.trim().length > 0);
   const hasCaution = Boolean(props.caution && props.caution.trim().length > 0);
+  const hasQuestion = Boolean(props.question && props.question.trim().length > 0);
   const segs = props.narrationSegments ?? [];
   const durs = props.segmentDurations ?? [];
 
@@ -68,22 +69,29 @@ export const resolveDailyAudio = (props: DailyReelProps) => {
     const cautionSec = hasCaution ? (durs[idx] ?? null) : null;
     if (hasCaution) idx += 1;
 
+    const questionAudio = hasQuestion ? segs[idx] : undefined;
+    const questionSec = hasQuestion ? (durs[idx] ?? null) : null;
+    if (hasQuestion) idx += 1;
+
     const closingAudio = segs[idx];
     const closingSec = durs[idx] ?? null;
 
     return {
       hasHook,
       hasCaution,
+      hasQuestion,
       hookAudio,
       reasonAudio,
       pointAudios,
       cautionAudio,
+      questionAudio,
       closingAudio,
       slots: {
         hookSec,
         reasonSec,
         pointSecs: pointCount > 1 ? pointSecs : undefined,
         cautionSec,
+        questionSec,
         closingSec,
       },
     };
@@ -92,15 +100,18 @@ export const resolveDailyAudio = (props: DailyReelProps) => {
   return {
     hasHook,
     hasCaution,
+    hasQuestion,
     hookAudio: undefined,
     reasonAudio: props.narration,
     pointAudios: [props.narration],
     cautionAudio: undefined,
+    questionAudio: undefined,
     closingAudio: undefined,
     slots: {
       hookSec: null,
       reasonSec: props.narrationSeconds ?? null,
       cautionSec: null,
+      questionSec: null,
       closingSec: null,
     },
   };
@@ -340,7 +351,12 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
   const resolved = resolveDailyAudio(props);
   const timing =
     props._timing ??
-    dailyTiming(resolved.hasHook, resolved.hasCaution, resolved.slots);
+    dailyTiming(
+      resolved.hasHook,
+      resolved.hasCaution,
+      resolved.slots,
+      resolved.hasQuestion,
+    );
   const frame = useCurrentFrame();
 
   const hookFrom = 0;
@@ -411,7 +427,11 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
         ) : null}
 
         <Sequence from={closingFrom} durationInFrames={timing.closingFrames}>
-          <Closing text={props.ctaText ?? DEFAULT_DAILY_CTA} />
+          <Closing
+            text={props.ctaText ?? DEFAULT_DAILY_CTA}
+            question={resolved.hasQuestion ? props.question : undefined}
+            questionFrames={timing.questionFrames}
+          />
         </Sequence>
       </CameraShake>
 
@@ -476,6 +496,11 @@ export const DailyReel: React.FC<DailyReelProps> = (props) => {
       {resolved.cautionAudio ? (
         <Sequence from={cautionFrom + timing.cautionNarrationOffset}>
           <Audio src={staticFile(resolved.cautionAudio)} volume={NARRATION_VOLUME} />
+        </Sequence>
+      ) : null}
+      {resolved.questionAudio ? (
+        <Sequence from={closingFrom + timing.questionNarrationOffset}>
+          <Audio src={staticFile(resolved.questionAudio)} volume={NARRATION_VOLUME} />
         </Sequence>
       ) : null}
       {resolved.closingAudio ? (
