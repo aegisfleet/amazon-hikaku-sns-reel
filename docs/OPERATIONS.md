@@ -72,11 +72,13 @@
 
 ## 4. コンプライアンス
 
-- **Amazon の商品画像は一切使わない**（アソシエイト規約対応）。商品を模した生成イラストのみを使う。イラストに文字・ロゴ・ブランド表記を入れない。Amazon のロゴやそれに似た配色・意匠も使わない
+- **Amazon の商品画像は一切使わない**（アソシエイト規約対応。商品画像を含むサイト画面キャプチャの転用も不可）。
+  - **新形式 `DailyTalkReel`（2026-12-23導入）**: `scripts/sanitize-site.mjs` により `amazon-hikaku.com` の商品詳細ページから全 `<img>` タグ・外部スクリプト・広告を機械的に完全除去（`<img>` 0件を自動検証）した実データ画面を描画する。生成商品イラスト・フック動画は使用しない
+  - **従来形式 `DailyReel` / `WeeklyReel`**: 商品を模した生成イラストのみを使う。イラストに文字・ロゴ・ブランド表記を入れない。Amazon のロゴやそれに似た配色・意匠も使わない
 - **コンテンツ商品の例外**: ゲーム・映画・書籍・音楽など作品そのものが商品の場合、キャラクターの模倣や作品画面風のシーン（ゲーム画面のような風景・場面）は作らない。実在しないプレイ映像・作品映像と誤認されるため（2026-12-15 にキャラクター風の生成動画を投稿し、運営者が削除した教訓）。イラストはコントローラー・本体・本・ディスクなど周辺のモノや抽象的な模様に留める。フック動画（§6.2）はコンテンツ商品でも生成するが、同じくキャラクター模倣・作品画面風シーンは作らず、周辺のモノや抽象模様の動きに留める（2026-12-15 運営者指示）
 - キャプション1行目は **#PR**（ステルスマーケティング規制対応）
 - キャプション2行目に AI 表示「**※この投稿はAIにより作成しています（画像・動画・音声）**」を入れる（Amazon アソシエイト規約改定メール 2026-04-15 の FAQ「AI または機械学習を用いて作成したコンテンツには『AIにより作成』等の適切な表示を、目立つ場所に明記」への対応）
-- 末尾注記: 「※画像はイメージイラストです。※価格はYYYY-MM-DD調査時点のものです。リンクにはアフィリエイト（PR）を含みます。」（Threads は短縮形可）
+- 末尾注記: 「※画像はイメージイラストです。※価格はYYYY-MM-DD調査時点のものです。リンクにはアフィリエイト（PR）を含みます。」（`DailyTalkReel` で商品イラストを使わない場合は「※画像はイメージイラストです。」を省略可。Threads は短縮形可）
 - Instagram のハッシュタグ総数は #PR を含めて **5個まで**（カテゴリ等は最大4個）
 - Threads は **500字以内**（AI 表示を含む）。最後の行にカテゴリのハッシュタグを1個だけ付ける（週間は1位商品のカテゴリ）
 
@@ -100,7 +102,26 @@
 - TTS が失敗した場合は BGM のみで描画して投稿し、その旨を報告に含める（無音前提のモーションで内容は伝わる）
 - 尺の上限は設けない。長さより意味のある内容・情報量を優先し、尺のために内容を削らない（テンプレートのガードは暴走防止のみ）
 
-### 5.2 日次（4幕構成）
+### 5.2 日次・新形式：実サイト連動トーク型（`DailyTalkReel`、2026-12-23導入）
+
+実測で生成イラスト主役の従来形式は冒頭数秒での離脱が顕著だったため、商品イラスト・フック動画を廃止し、**サニタイズ済み `amazon-hikaku.com` 実ページを見せながらポちと女性聞き手がテンポよく掛け合う形式**へ移行した。
+
+- **基本構成（会話連動・単調下スクロール）**:
+  1. **導入（`siteSection: "hero"`）**: 「今日は〇〇の紹介です！」のシンプルな導入フック＋独自採点・ページ最上部を表示
+  2. **良い点（`siteSection: "plus"`）**: 聞き手の質問 → ポちがプラス評価（`.hero-score-plus`）の根拠・数値・使用場面を解説
+  3. **悪い点・注意点（`siteSection: "minus"`）**: 聞き手のツッコミ → ポちがマイナス評価（`.hero-score-minus`）をはっきり伝える。**テンションを落とさず他ターンと同じ明るくテンポよいトーンを維持する**（ダメな点を率直に伝えるだけのため）
+  4. **感想・総評＆CTA（`siteSection: "reviews"`, `tone: "score"`）**: 実際に使った人の感想（`🗣️ 購入者の声`）を紹介し、スコアスターバースト＋二択質問ピル（任意）＋プロフィールリンク誘導で締める
+- **役割・音声設定**:
+  - ポち（解説・男性）: `avocado_v2:qvd_00052` / speed `115`（黄色吹き出し＋ポーズ自動切替）
+  - 聞き手（質問・女性）: `avocado_v2:MAI_01` / speed `110`（ピンク吹き出し＋名前チップ、キャラ絵なし）
+  - ターンごとに別々の音声ファイルを生成し、`dialogue[i].audio` に渡す（`scripts/render.mjs` が `ffprobe` で実尺計測してフレーム数を自動計算）
+- **厳守事項**:
+  - セリフに価格・価格帯を入れない（価格はサイト画面・上部バナー・キャプションのみ）
+  - 尺は30〜40秒前後を目安（意味のある内容を削らない）
+  - `siteSection` は上から下へ進む順（`hero` → `plus` → `minus` → `reviews`）に指定する。テンプレート側でも単調下スクロールを保証しており、ターン切替時に上へ戻ることはない
+  - 商品イラスト生成（§6.1）・フック動画生成（§6.2）は不要
+
+### 5.2.1 日次・従来形式（4幕構成 `DailyReel`、参照用）
 
 ①問いかけフック → ②結論・おすすめ理由プレゼン（points 2〜3件）→ ③正直な注意点（無ければ省略して3幕）→ ④具体的CTA
 
@@ -162,7 +183,36 @@
 
 資産フィールド（`illustration` / `hookVideo` / `narrationSegments`）は絶対パスで渡すと `scripts/render.mjs` が `public/staged/` へ配置する。`price` はカンマ区切りの数値のみ（円を付けない）。`score` は 0〜100。
 
-日次（DailyReel / DailyCover）:
+日次・新形式（DailyTalkReel / DailyTalkCover）:
+
+```json
+{
+  "category": "水筒・マグボトル",
+  "name1": "タイガー魔法瓶 スクリューマグ 500ml",
+  "name2": "MMZ-W050（パッキン一体型）",
+  "score": 92,
+  "price": "2,680",
+  "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
+  "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
+  "listenerName": "聞き手",
+  "dialogue": [
+    {"speaker": "pochi", "text": "今日はタイガー魔法瓶のスクリューマグ500mlの紹介です！独自採点はなんと92点！", "audio": "/abs/path/turn0.wav", "pose": "point", "siteSection": "hero"},
+    {"speaker": "listener", "text": "92点ってすごいですね！どこが高評価なんですか？", "audio": "/abs/path/turn1.wav", "siteSection": "plus"},
+    {"speaker": "pochi", "text": "プラス評価の筆頭はパッキン一体型！外さず食洗機OKで約190gの超軽量です！", "audio": "/abs/path/turn2.wav", "pose": "point", "siteSection": "plus"},
+    {"speaker": "listener", "text": "逆にマイナス評価とか、気になるところはないんですか？", "audio": "/abs/path/turn3.wav", "siteSection": "minus"},
+    {"speaker": "pochi", "text": "減点ポイントはここ！スクリュー式なので片手のワンタッチ開閉は非対応です。", "audio": "/abs/path/turn4.wav", "pose": "check", "tone": "caution", "siteSection": "minus"},
+    {"speaker": "pochi", "text": "実際に使った人の感想でも高評価が多数！詳しくはプロフィールのリンクから！", "audio": "/abs/path/turn5.wav", "pose": "check", "tone": "score", "siteSection": "reviews"}
+  ],
+  "question": "水筒は「軽さ重視」？「洗いやすさ重視」？コメントで教えて！",
+  "bgm": "bgm-theme.mp3"
+}
+```
+
+- `siteUrl` を渡すと `scripts/render.mjs` が `scripts/sanitize-site.mjs` を自動実行し、全 `<img>` 除去済みの HTML/CSS をステージングする（`siteUrl` 省略時はデータボード形式にフォールバック）
+- `siteSection` の指定可能値: `"hero"` / `"plus"` / `"minus"` / `"reviews"` / `"features"` / `"compare"` / `"summary"`（実DOM座標を自動計測し、常に下方向のみへ滑らかにスクロール）
+- Instagram 実測レイアウト: 上半分（`y=224..1118`）は右端までフル幅（幅 `1008px`）、下半分トーク領域（`y=1134..1540`）は左寄せ（幅 `856px`）で右下アイコンと下部キャプションを回避
+
+日次・従来形式（DailyReel / DailyCover）:
 
 ```json
 {
@@ -210,6 +260,8 @@
 描画前にこのリポジトリで `git pull --ff-only` して最新テンプレートを取り込む（失敗したらローカル現行版で続行し、報告に含める）。
 
 ```sh
+node scripts/render.mjs --comp DailyTalkReel --props <props-talk.json> --out <daily-talk.mp4>
+node scripts/render.mjs --comp DailyTalkCover --props <props-talk.json> --out <daily-talk-cover.png>
 node scripts/render.mjs --comp DailyReel --props <props.json> --out <daily-reel.mp4>
 node scripts/render.mjs --comp DailyCover --props <props.json> --out <daily-cover.png>
 node scripts/render.mjs --comp WeeklyReel --props <props.json> --out <weekly-reel.mp4>
@@ -253,8 +305,8 @@ node scripts/render.mjs --comp WeeklyCover --props <props.json> --out <weekly-co
 - [] このリポジトリの clone と `npm install`（Node 24 が必要。Remotion 4 系、React 19）
 - [] ffmpeg / ffprobe（描画検証・フレーム確認に使う）
 - [] リポジトリ内資産の確認: `public/fonts/`（M PLUS Rounded 1c 3ウェイト）、`public/bgm-theme.mp3`、`public/pochi-badge.png`、`public/pochi-point.webp`、`public/pochi-check.webp`、`public/sample-illustration.webp`、`sample/` のサンプル props
-- [] 描画の動作確認: `sample/props-daily.json` 等で DailyReel / WeeklyReel とカバーを `--preview` 描画し、目視確認する。`npm run typecheck` が通ること
-- [] TTS 手段: 日本語の若い男性の声（現行は Meta AI TTS `avocado_v2:qvd_00052`）。声を変える場合は固定音声（§9）も同じ声で作り直す
+- [] 描画の動作確認: `sample/props-daily-talk.json`（DailyTalkReel）および `sample/props-daily.json` / WeeklyReel とカバーを `--preview` 描画し、目視確認する。`npm run typecheck` が通ること
+- [] TTS 手段: 男性ポち（現行 `avocado_v2:qvd_00052` / speed 115）と女性聞き手（現行 `avocado_v2:MAI_01` / speed 110）。声を変える場合は固定音声（§9）も同じ声で作り直す
 - [] 画像生成手段（商品イラスト用）と動画生成手段（フック動画用。約10秒クリップ、画像入力対応）
 - [] Instagram / Threads への投稿手段（@amazon_hikaku として投稿でき、投稿一覧の読み戻しができること）。認証情報は各環境の安全な保管手段で管理し、リポジトリに入れない
 - [] 商品データ源へのアクセス: products-summary.json、記事ページ、調査コミット履歴（§2）
