@@ -37,6 +37,17 @@ const STILL_COMPS = new Set([
   'SafeZoneWeekly',
   'SafeZoneWeeklyHook',
   'SafeZoneClosing',
+  'DailyTalkCover',
+  'SafeZoneDailyTalkHook',
+  'SafeZoneDailyTalkDialogue',
+  'SafeZoneDailyTalkScore',
+]);
+const DAILY_TALK_COMPS = new Set([
+  'DailyTalkReel',
+  'DailyTalkCover',
+  'SafeZoneDailyTalkHook',
+  'SafeZoneDailyTalkDialogue',
+  'SafeZoneDailyTalkScore',
 ]);
 const DAILY_COMPS = new Set([
   'DailyReel',
@@ -191,6 +202,36 @@ const validateProps = () => {
           }
         });
       }
+    }
+  } else if (DAILY_TALK_COMPS.has(comp)) {
+    for (const key of ['category', 'name1', 'price']) {
+      if (typeof props[key] !== 'string' || props[key].trim().length === 0) {
+        errors.push(`props.${key}: required non-empty string`);
+      }
+    }
+    if (typeof props.score !== 'number' || !Number.isFinite(props.score) || props.score < 0 || props.score > 100) {
+      errors.push(`props.score: must be a number in 0..100 (got ${props.score})`);
+    }
+    if (typeof props.price === 'string' && !PRICE_RE.test(props.price.trim())) {
+      errors.push(`props.price: must be comma-formatted digits only, e.g. "2,980" (got "${props.price}")`);
+    }
+    if (!Array.isArray(props.dialogue) || props.dialogue.length === 0) {
+      errors.push('props.dialogue: required non-empty array of TalkTurn objects');
+    } else {
+      props.dialogue.forEach((t, i) => {
+        if (!t || (t.speaker !== 'pochi' && t.speaker !== 'listener')) {
+          errors.push(`props.dialogue[${i}].speaker: must be "pochi" or "listener"`);
+        }
+        if (!t || typeof t.text !== 'string' || t.text.trim().length === 0) {
+          errors.push(`props.dialogue[${i}].text: required non-empty string`);
+        }
+        if (t?.audio && !resolveAssetFile(t.audio)) {
+          errors.push(`props.dialogue[${i}].audio: audio file not found ("${t.audio}")`);
+        }
+      });
+    }
+    if (props.ctaAudio && !resolveAssetFile(props.ctaAudio)) {
+      errors.push(`props.ctaAudio: audio file not found ("${props.ctaAudio}")`);
     }
   } else {
     errors.push(`Unknown composition: ${comp}`);
@@ -369,6 +410,37 @@ if (!isStill && DAILY_COMPS.has(comp)) {
       : Math.round(2.8 * 30) + questionFrames;
 
   props.durationInFrames = hookFrames + mainFrames + cautionFrames + closingFrames;
+}
+
+if (DAILY_TALK_COMPS.has(comp) && Array.isArray(props.dialogue)) {
+  const FPS = 30;
+  let totalFrames = 0;
+  for (let i = 0; i < props.dialogue.length; i++) {
+    const t = props.dialogue[i];
+    if (t.audio) {
+      t.audio = stage(t.audio);
+      if (!isStill) {
+        const dur = probeSeconds(t.audio);
+        if (dur && dur > 0) t.durationSec = dur;
+      }
+    }
+    const estSec = Math.max(1.8, Math.min(6.5, (t.text || '').trim().length / 6.5));
+    const sec = t.durationSec && t.durationSec > 0 ? t.durationSec : estSec;
+    const tail = t.tone === 'score' ? Math.round(0.6 * FPS) : 8;
+    totalFrames += Math.max(Math.round(1.5 * FPS), 4 + Math.ceil(sec * FPS) + tail);
+  }
+  if (props.ctaAudio) {
+    props.ctaAudio = stage(props.ctaAudio);
+    if (!isStill) {
+      const dur = probeSeconds(props.ctaAudio);
+      if (dur && dur > 0) props.ctaDurationSec = dur;
+    }
+    const ctaSec = props.ctaDurationSec && props.ctaDurationSec > 0 ? props.ctaDurationSec : 2.2;
+    totalFrames += Math.max(Math.round(2.2 * FPS), 4 + Math.ceil(ctaSec * FPS) + 12);
+  }
+  if (!isStill && !props.durationInFrames) {
+    props.durationInFrames = totalFrames;
+  }
 }
 
 if (Array.isArray(props.products)) {

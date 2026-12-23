@@ -22,6 +22,11 @@ fonts (M PLUS Rounded 1c Regular/Bold/ExtraBold), `pochi-badge.png`
 ## Render
 
 ```sh
+node scripts/render.mjs --comp DailyTalkReel        --props sample/props-daily-talk.json --out out/daily-talk.mp4
+node scripts/render.mjs --comp DailyTalkCover       --props sample/props-daily-talk.json --out out/daily-talk-cover.png
+node scripts/render.mjs --comp SafeZoneDailyTalkHook     --props sample/props-daily-talk.json --out out/qa-talk-hook.png
+node scripts/render.mjs --comp SafeZoneDailyTalkDialogue --props sample/props-daily-talk.json --out out/qa-talk-dialogue.png
+node scripts/render.mjs --comp SafeZoneDailyTalkScore    --props sample/props-daily-talk.json --out out/qa-talk-score.png
 node scripts/render.mjs --comp DailyReel            --props props-daily.json  --out out/daily.mp4
 node scripts/render.mjs --comp WeeklyReel           --props props-weekly.json --out out/weekly.mp4
 node scripts/render.mjs --comp DailyCover           --props props-daily.json  --out out/daily-cover.png
@@ -39,6 +44,55 @@ Options:
 - `--max-seconds <num>`: WeeklyReel runaway guard (default `60`s).
 - `--warn-seconds <num>`: WeeklyReel advisory warning threshold (default `40`s).
 - `--allow-over-budget`: warn instead of failing when exceeding `--max-seconds`.
+
+## DailyTalkReel props (TV-shopping Q&A talk, 1080x1920, 30fps)
+
+Script-agnostic TV-shopping format with **zero fake product illustrations**.
+Pochi (`pochi`) and a female listener (`listener`) carry the reel through:
+1. **0..3s Scroll-Stopping Hook Billboard (`dialogue[0]`)**: giant high-contrast headline (`hookHeadline`), pulsing teaser badge (`hookBadge`), rotating sunburst, and Pochi's opening line.
+2. **Q&A Data Boards (`dialogue[1..N-1]`)**: auto-styled upper data panel (`boardTitle` / `boardValue` / `boardSub`, with red warning styling for `tone: "caution"`) + color-coded progressive-reveal speech bubbles (Yellow = Pochi, Pink = Listener) + Pochi pose switching (`point` / `check` / `search`).
+3. **Score Climax & Spec Card (`tone: "score"` or final turn)**: 12-point red Starburst score reveal, pure-text product/price card (never speak prices in dialogue), optional two-choice comment `question` pill, and CTA.
+
+```json
+{
+  "category": "ステンレスボトル",
+  "name1": "タイガー魔法瓶 スクリューマグ",
+  "name2": "500ml MMZ-W050",
+  "score": 92,
+  "price": "2,780",
+  "hookHeadline": "毎日洗うの面倒じゃない？\nパッキン一体型の神ボトル",
+  "hookBadge": "食洗機OK × 約190g",
+  "listenerName": "聞き手",
+  "question": "水筒は「食洗機対応」と「軽さ」どっち重視？",
+  "dialogue": [
+    {
+      "speaker": "pochi",
+      "text": "ねえ！水筒のパッキン、毎回外して洗ってない？これなら一体型でそのまま食洗機OK！",
+      "audio": "/abs/path/turn-0.wav",
+      "pose": "point",
+      "tone": "hook"
+    },
+    {
+      "speaker": "listener",
+      "text": "えっ、本当にそのまま洗えるの？重くないの？",
+      "audio": "/abs/path/turn-1.wav",
+      "boardTitle": "よくある水筒の悩み",
+      "boardValue": "洗いにくさ＆重さ"
+    },
+    {
+      "speaker": "pochi",
+      "text": "500mlなのに約190g！独自採点は堂々の92点！詳細はプロフィールのリンクから！",
+      "audio": "/abs/path/turn-2.wav",
+      "pose": "check",
+      "tone": "score"
+    }
+  ],
+  "bgm": "bgm-theme.mp3"
+}
+```
+
+- `boardTitle`, `boardValue`, `boardSub`, `pose`, `tone`, `hookHeadline`, `hookBadge`, `question`, `ctaText`, and `ctaAudio` are all optional — even a minimal `{speaker, text, audio}` dialogue list renders cleanly.
+- `scripts/render.mjs` automatically stages per-turn `audio` files (and optional `ctaAudio`), probes real durations with `ffprobe`, and sets `durationInFrames`.
 
 ## DailyReel props (4-act SNS funnel, 1080x1920, 30fps)
 

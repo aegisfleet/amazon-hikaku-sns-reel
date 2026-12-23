@@ -112,3 +112,66 @@ export type WeeklyReelProps = {
 };
 
 export const FPS = 30;
+
+export type TalkSpeaker = 'pochi' | 'listener';
+export type TalkPose = 'point' | 'check' | 'search';
+export type TalkTone = 'normal' | 'emphasis' | 'caution' | 'score';
+
+export type TalkTurn = {
+  /** 'pochi' (male host, yellow bubble) or 'listener' (female questioner, pink bubble) */
+  speaker: TalkSpeaker;
+  /** Spoken & displayed telop text synced to audio */
+  text: string;
+  /** Audio file path (render script stages absolute paths into public/staged/) */
+  audio?: string;
+  /** Duration in seconds (auto-probed via ffprobe / decodeAudioData when audio is set) */
+  durationSec?: number;
+  /** Optional upper TV-shopping board headline for this turn */
+  boardTitle?: string;
+  /** Optional big highlighted stat/keyword on the upper board (e.g. "約190g", "食洗機OK") */
+  boardValue?: string;
+  /** Optional 1-line subtext or honest caveat on the upper board */
+  boardSub?: string;
+  /** Optional Pochi pose override; auto-cycles by speaker/tone if omitted */
+  pose?: TalkPose;
+  /** Visual emphasis mode: 'score' triggers the Starburst + product spec card climax */
+  tone?: TalkTone;
+};
+
+export type DailyTalkTiming = {
+  turnFrames: number[];
+  turnNarrationOffsets: number[];
+  turnNarrationFrames: number[];
+  closingFrames: number;
+};
+
+export type DailyTalkReelProps = {
+  category: string;
+  name1: string;
+  name2?: string;
+  score: number;
+  /** Comma-formatted number only, e.g. "2,980" (displayed on card only, never spoken) */
+  price: string;
+  /** Giant 0..3s hook headline shown on the opening billboard (defaults to dialogue[0].text) */
+  hookHeadline?: string;
+  /** Pulsing yellow teaser badge on the opening billboard (e.g. "パッキン外さずOK!?") */
+  hookBadge?: string;
+  /** Name chip for the female questioner (default: "聞き手") */
+  listenerName?: string;
+  /** Ordered TV-shopping Q&A turns (first turn = hook, last turn tone='score' = climax) */
+  dialogue: TalkTurn[];
+  /** Optional two-choice comment question shown on the climax card */
+  question?: string;
+  /** Optional closing CTA text */
+  ctaText?: string;
+  /** Optional extra closing audio after the final dialogue turn */
+  ctaAudio?: string;
+  /** Optional closing audio duration in seconds */
+  ctaDurationSec?: number;
+  /** Audio filename under public/. Default "bgm-theme.mp3". */
+  bgm?: string;
+  /** Explicit total duration; render script fills this from ffprobe. */
+  durationInFrames?: number;
+  /** Injected by calculateMetadata. */
+  _timing?: DailyTalkTiming;
+};

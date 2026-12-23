@@ -1,5 +1,5 @@
 import {staticFile} from 'remotion';
-import {DailyTiming, FPS, WeeklyTiming} from './types';
+import {DailyTalkTiming, DailyTiming, FPS, TalkTurn, WeeklyTiming} from './types';
 
 export const DAILY_DEFAULT_HOOK_FRAMES = Math.round(2.4 * FPS);
 export const DAILY_MIN_HOOK_FRAMES = Math.round(1.8 * FPS);
@@ -249,3 +249,46 @@ export const weeklyTotalFrames = (t: WeeklyTiming): number =>
   t.hookFrames +
   t.productFrames.reduce((a, b) => a + b, 0) +
   t.closingFrames;
+
+export const TALK_TURN_LEAD_FRAMES = 4;
+export const TALK_TURN_TAIL_FRAMES = 8;
+export const TALK_MIN_TURN_FRAMES = Math.round(1.5 * FPS);
+
+/**
+ * Computes frame-accurate timing for DailyTalkReel from per-turn audio durations
+ * (falling back to natural Japanese speech rate ~6.5 chars/sec when audio is absent).
+ */
+export const dailyTalkTiming = (
+  dialogue: TalkTurn[],
+  hasCtaTail: boolean = false,
+  ctaDurationSec?: number | null,
+): DailyTalkTiming => {
+  const turnFrames: number[] = [];
+  const turnNarrationOffsets: number[] = [];
+  const turnNarrationFrames: number[] = [];
+
+  for (let i = 0; i < dialogue.length; i++) {
+    const t = dialogue[i];
+    const lead = i === 0 ? 4 : TALK_TURN_LEAD_FRAMES;
+    const tail = t.tone === 'score' ? Math.round(0.6 * FPS) : TALK_TURN_TAIL_FRAMES;
+    const estSec = Math.max(1.8, Math.min(6.5, t.text.trim().length / 6.5));
+    const sec = t.durationSec && t.durationSec > 0 ? t.durationSec : estSec;
+    const narFrames = Math.ceil(sec * FPS);
+    const total = Math.max(TALK_MIN_TURN_FRAMES, lead + narFrames + tail);
+    turnFrames.push(total);
+    turnNarrationOffsets.push(lead);
+    turnNarrationFrames.push(narFrames);
+  }
+
+  const closingFrames = hasCtaTail
+    ? Math.max(
+        Math.round(2.2 * FPS),
+        4 + Math.ceil((ctaDurationSec && ctaDurationSec > 0 ? ctaDurationSec : 2.2) * FPS) + 12,
+      )
+    : 0;
+
+  return {turnFrames, turnNarrationOffsets, turnNarrationFrames, closingFrames};
+};
+
+export const dailyTalkTotalFrames = (t: DailyTalkTiming): number =>
+  t.turnFrames.reduce((a, b) => a + b, 0) + t.closingFrames;
