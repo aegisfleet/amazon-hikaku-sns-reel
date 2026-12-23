@@ -22,6 +22,11 @@ fonts (M PLUS Rounded 1c Regular/Bold/ExtraBold), `pochi-badge.png`
 ## Render
 
 ```sh
+node scripts/render.mjs --comp DailyTalkReel        --props sample/props-daily-talk.json --out out/daily-talk.mp4
+node scripts/render.mjs --comp DailyTalkCover       --props sample/props-daily-talk.json --out out/daily-talk-cover.png
+node scripts/render.mjs --comp SafeZoneDailyTalkHook     --props sample/props-daily-talk.json --out out/qa-talk-hook.png
+node scripts/render.mjs --comp SafeZoneDailyTalkDialogue --props sample/props-daily-talk.json --out out/qa-talk-dialogue.png
+node scripts/render.mjs --comp SafeZoneDailyTalkScore    --props sample/props-daily-talk.json --out out/qa-talk-score.png
 node scripts/render.mjs --comp DailyReel            --props props-daily.json  --out out/daily.mp4
 node scripts/render.mjs --comp WeeklyReel           --props props-weekly.json --out out/weekly.mp4
 node scripts/render.mjs --comp DailyCover           --props props-daily.json  --out out/daily-cover.png
@@ -39,6 +44,72 @@ Options:
 - `--max-seconds <num>`: WeeklyReel runaway guard (default `60`s).
 - `--warn-seconds <num>`: WeeklyReel advisory warning threshold (default `40`s).
 - `--allow-over-budget`: warn instead of failing when exceeding `--max-seconds`.
+
+## DailyTalkReel props (Site Walkthrough + TV-shopping Q&A, 1080x1920, 30fps)
+
+Script-agnostic talk format with **zero Amazon product images** and **zero fake product illustrations**.
+When `siteUrl` (an `amazon-hikaku.com` product review URL) is provided, `scripts/render.mjs` automatically fetches and sanitizes the live page via `scripts/sanitize-site.mjs` (stripping all `<img>` tags, `<script>` tags, ads, shop buttons, and floating menu buttons) and renders it inside a **full-width upper smartphone browser frame (`x=36..1044`, width `1008px`)** while keeping the lower talk stage left-aligned (`x=36..892`, width `856px`) clear of Instagram's lower-right action icons and bottom caption bar.
+
+Pochi (`pochi`) and a female listener (`listener`) walk through the real page in sync with the conversation:
+1. **Intro (`siteSection: "hero"`)**: simple product introduction banner (`hookHeadline`) + top of the product detail card.
+2. **Plus Points (`siteSection: "plus"`)**: auto-scrolls to `.hero-score-plus` (評価のプラス要因).
+3. **Minus Points (`siteSection: "minus"`)**: auto-scrolls to `.hero-score-minus` (注意点・マイナス要因).
+4. **User Reviews & Score Climax (`siteSection: "reviews"`, `tone: "score"`)**: auto-scrolls to `🗣️ 購入者の声` with the 12-point red Starburst score badge, optional two-choice `question` pill, and CTA.
+
+If `siteUrl` is omitted, `DailyTalkReel` automatically falls back to the pure TV-shopping data-board mode (`boardTitle` / `boardValue` / `boardSub`).
+
+```json
+{
+  "category": "ステンレスボトル",
+  "name1": "タイガー魔法瓶 スクリューマグ",
+  "name2": "500ml MMZ-W050",
+  "score": 92,
+  "price": "2,680",
+  "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
+  "hookHeadline": "今日はタイガー魔法瓶\nスクリューマグ 500ml の紹介！",
+  "hookBadge": "食洗機OK × 約190g",
+  "listenerName": "聞き手",
+  "question": "水筒は「食洗機対応」と「軽さ」どっち重視？",
+  "dialogue": [
+    {
+      "speaker": "pochi",
+      "text": "今日はタイガー魔法瓶、スクリューマグ500mlの紹介です！独自採点は92点、さっそく良いところから見ていきましょう！",
+      "audio": "/abs/path/turn-0.wav",
+      "pose": "point",
+      "tone": "hook",
+      "siteSection": "hero"
+    },
+    {
+      "speaker": "pochi",
+      "text": "プラス評価の一番人気はパッキン一体型！外さずそのまま食洗機OK、本体も約190gと超軽量です！",
+      "audio": "/abs/path/turn-1.wav",
+      "pose": "check",
+      "siteSection": "plus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "マイナス点は保温力が標準的なところと、底面が少し傷つきやすい点。ここだけ知っておくと安心です！",
+      "audio": "/abs/path/turn-2.wav",
+      "pose": "search",
+      "tone": "caution",
+      "siteSection": "minus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "実際に使った人からも「洗うのが劇的にラク」と大好評！独自採点は92点、詳しくはプロフィールのリンクから！",
+      "audio": "/abs/path/turn-3.wav",
+      "pose": "check",
+      "tone": "score",
+      "siteSection": "reviews"
+    }
+  ],
+  "bgm": "bgm-theme.mp3"
+}
+```
+
+- Supported `siteSection` values: `"hero"` | `"plus"` | `"minus"` | `"reviews"` | `"features"` | `"compare"` | `"summary"`. Exact scroll Y-offsets are measured automatically from the live sanitized DOM at render time (fallback to `siteScrollY` percentage `0..100` if omitted).
+- `siteUrl`, `siteSection`, `boardTitle`, `boardValue`, `boardSub`, `pose`, `tone`, `hookHeadline`, `hookBadge`, `question`, `ctaText`, and `ctaAudio` are all optional — even a minimal `{speaker, text, audio}` dialogue list renders cleanly.
+- `scripts/render.mjs` automatically stages per-turn `audio` files (and optional `ctaAudio`), fetches & sanitizes `siteUrl` with zero `<img>` verification, probes real durations with `ffprobe`, and sets `durationInFrames`.
 
 ## DailyReel props (4-act SNS funnel, 1080x1920, 30fps)
 

@@ -1,0 +1,62 @@
+{
+  "category": "水筒・マグボトル",
+  "name1": "タイガー魔法瓶 スクリューマグ 500ml",
+  "name2": "MMZ-W050（パッキン一体型）",
+  "score": 92,
+  "price": "2,680",
+  "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
+  "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
+  "hookBadge": "独自採点92点・食洗機OK",
+  "listenerName": "聞き手",
+  "dialogue": [
+    {
+      "speaker": "pochi",
+      "text": "今日はタイガー魔法瓶のスクリューマグ500mlの紹介です！独自採点はなんと92点！",
+      "pose": "point",
+      "siteSection": "hero"
+    },
+    {
+      "speaker": "listener",
+      "text": "92点ってすごいですね！具体的にどこがそんなに高評価なんですか？",
+      "boardTitle": "高評価の理由をチェック",
+      "boardValue": "プラス評価の内訳",
+      "pose": "search",
+      "siteSection": "plus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "プラス評価の筆頭はパッキン一体型！外さずそのまま食洗機OKで、しかも約190gの超軽量なんです！",
+      "boardTitle": "＋5点 らくらくキャップ＆超軽量",
+      "boardValue": "食洗機OK × 約190g",
+      "pose": "point",
+      "tone": "emphasis",
+      "siteSection": "plus"
+    },
+    {
+      "speaker": "listener",
+      "text": "逆にマイナス評価とか、気になるところはないんですか？",
+      "boardTitle": "購入前に知りたい弱点",
+      "boardValue": "マイナス評価をチェック",
+      "pose": "search",
+      "siteSection": "minus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "減点ポイントはここ！スクリュー式なので片手のワンタッチ開閉は非対応で、パッキン劣化時はせんごとの交換になります。",
+      "boardTitle": "−1点 ここは事前に確認",
+      "boardValue": "片手開閉は非対応",
+      "pose": "check",
+      "tone": "caution",
+      "siteSection": "minus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "実際に使った人の感想でも「軽くて洗うのが劇的にラク」と高評価が多数！詳しい比較表はプロフィールのリンクからチェックしてね！",
+      "pose": "check",
+      "tone": "score",
+      "siteSection": "reviews"
+    }
+  ],
+  "question": "水筒は「軽さ重視」？「洗いやすさ重視」？コメントで教えて！",
+  "bgm": "bgm-theme.mp3"
+}
