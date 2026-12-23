@@ -118,6 +118,30 @@ export const resolveTurnScrollY = (
   return fallback[section];
 };
 
+/**
+ * Computes strictly monotonic (always downward, never jumping back up) start/target/end
+ * scroll Y coordinates for every dialogue turn. Even when two consecutive turns share
+ * the same `siteSection` (e.g. listener asks -> Pochi explains), the second turn continues
+ * seamlessly downward from the exact Y where the previous turn finished its drift.
+ */
+const computeMonotonicScrollPlan = (
+  dialogue: TalkTurn[],
+  offsets: SectionOffsets,
+): Array<{startY: number; targetY: number; driftPx: number; endY: number}> => {
+  const plan: Array<{startY: number; targetY: number; driftPx: number; endY: number}> = [];
+  let cursorY = 0;
+  for (let i = 0; i < dialogue.length; i++) {
+    const rawTarget = resolveTurnScrollY(dialogue[i], i, dialogue.length, offsets);
+    const startY = i === 0 ? rawTarget : cursorY;
+    const targetY = Math.max(startY, rawTarget);
+    const driftPx = i === 0 ? 12 : 24;
+    const endY = targetY + driftPx;
+    plan.push({startY, targetY, driftPx, endY});
+    cursorY = endY;
+  }
+  return plan;
+};
+
 const formatDisplayUrl = (siteUrl?: string): string => {
   if (!siteUrl) return 'www.amazon-hikaku.com';
   return siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -179,12 +203,14 @@ export const SiteWalkthroughStage: React.FC<{
   const [sectionOffsets, setSectionOffsets] = useState<SectionOffsets>({});
   const [iframeReady, setIframeReady] = useState(false);
 
-  // Smooth spring scroll between live-measured DOM section positions + gentle reading drift
-  const targetY = resolveTurnScrollY(turn, turnIndex, totalTurns, sectionOffsets);
-  const prevY =
-    prevTurn && turnIndex > 0
-      ? resolveTurnScrollY(prevTurn, turnIndex - 1, totalTurns, sectionOffsets)
-      : targetY;
+  // Strictly monotonic downward scroll plan (never jumps back up across speaker turns)
+  const scrollPlan = computeMonotonicScrollPlan(props.dialogue, sectionOffsets);
+  const turnScroll = scrollPlan[turnIndex] ?? {
+    startY: 0,
+    targetY: 0,
+    driftPx: 24,
+    endY: 24,
+  };
 
   const scrollSpring = isStill
     ? 1
@@ -196,12 +222,12 @@ export const SiteWalkthroughStage: React.FC<{
       });
   const readingDrift = isStill
     ? 0
-    : interpolate(localFrame, [0, Math.max(1, turnFrames)], [0, isHook ? 12 : 24], {
+    : interpolate(localFrame, [0, Math.max(1, turnFrames)], [0, turnScroll.driftPx], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
   const currentScrollY =
-    interpolate(scrollSpring, [0, 1], [prevY, targetY]) + readingDrift;
+    interpolate(scrollSpring, [0, 1], [turnScroll.startY, turnScroll.targetY]) + readingDrift;
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
@@ -216,7 +242,8 @@ export const SiteWalkthroughStage: React.FC<{
     if (win && doc) {
       const measured = measureSectionOffsets(doc, win);
       setSectionOffsets(measured);
-      const initialY = resolveTurnScrollY(turn, turnIndex, totalTurns, measured);
+      const initialPlan = computeMonotonicScrollPlan(props.dialogue, measured);
+      const initialY = initialPlan[turnIndex]?.targetY ?? 0;
       win.scrollTo(0, Math.round(initialY));
     }
     setIframeReady(true);
@@ -278,9 +305,9 @@ export const SiteWalkthroughStage: React.FC<{
       style={{
         position: 'absolute',
         left: 36,
-        top: 204,
+        top: 224,
         width: 1008, // Full width x=36..1044 for the upper half!
-        height: 1340, // y=204..1544
+        height: 1316, // y=224..1540 (14px clean gap below ProgressSteps y=152..210)
         fontFamily: FONT_FAMILY,
       }}
     >
@@ -290,9 +317,9 @@ export const SiteWalkthroughStage: React.FC<{
           position: 'relative',
           width: '100%',
           height: 116,
-          backgroundColor: isCaution ? '#991B1B' : NAVY,
+          backgroundColor: NAVY,
           borderRadius: 24,
-          border: `5px solid ${isCaution ? '#FCA5A5' : GOLD}`,
+          border: `5px solid ${GOLD}`,
           padding: '10px 24px',
           boxSizing: 'border-box',
           boxShadow: '0 14px 30px rgba(23,43,74,0.34)',
@@ -307,7 +334,7 @@ export const SiteWalkthroughStage: React.FC<{
         <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
           <span
             style={{
-              backgroundColor: isCaution ? RED : isHook ? RED : YELLOW,
+              backgroundColor: isCaution ? '#F97316' : isHook ? RED : YELLOW,
               color: isCaution || isHook ? WHITE : NAVY,
               fontSize: 22,
               fontWeight: 800,
@@ -363,7 +390,7 @@ export const SiteWalkthroughStage: React.FC<{
           position: 'relative',
           marginTop: 12,
           width: '100%',
-          height: 786,
+          height: 766,
           borderRadius: 28,
           border: `6px solid ${NAVY}`,
           backgroundColor: '#0F172A',
@@ -445,7 +472,7 @@ export const SiteWalkthroughStage: React.FC<{
                 left: 0,
                 top: 0,
                 width: 498, // 498 * 2 = 996px exact fit inside 1008 - 12px border
-                height: 363, // 363 * 2 = 726px exact viewport height
+                height: 353, // 353 * 2 = 706px exact viewport height
                 border: 'none',
                 pointerEvents: 'none',
                 transformOrigin: 'top left',

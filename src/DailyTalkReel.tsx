@@ -118,7 +118,7 @@ const TalkHookBoard: React.FC<{
         position: 'absolute',
         left: 44,
         right: 44,
-        top: 205,
+        top: 222,
         height: 520,
         display: 'flex',
         flexDirection: 'column',
@@ -280,7 +280,7 @@ const TalkDataBoard: React.FC<{
         position: 'absolute',
         left: 44,
         right: 44,
-        top: 205,
+        top: 222,
         height: 515,
         display: 'flex',
         flexDirection: 'column',
@@ -447,7 +447,7 @@ const TalkScoreClimaxBoard: React.FC<{
         position: 'absolute',
         left: 44,
         right: 44,
-        top: 205,
+        top: 222,
         height: 550,
         display: 'flex',
         flexDirection: 'column',
@@ -1250,7 +1250,7 @@ export const SafeZoneDailyTalkHook: React.FC<DailyTalkReelProps> = (props) => {
           />
         </>
       )}
-      <ProgressSteps steps={['注目', '徹底検証', 'ポイント', 'スコア']} active={0} />
+      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={0} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );
@@ -1293,7 +1293,7 @@ export const SafeZoneDailyTalkDialogue: React.FC<DailyTalkReelProps> = (props) =
           />
         </>
       )}
-      <ProgressSteps steps={['注目', '徹底検証', 'ポイント', 'スコア']} active={1} />
+      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={1} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );
@@ -1332,7 +1332,7 @@ export const SafeZoneDailyTalkScore: React.FC<DailyTalkReelProps> = (props) => {
           />
         </>
       )}
-      <ProgressSteps steps={['注目', '徹底検証', 'ポイント', 'スコア']} active={3} />
+      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={3} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );
