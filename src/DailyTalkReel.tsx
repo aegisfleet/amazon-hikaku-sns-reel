@@ -25,6 +25,7 @@ import {
   TapRipple,
 } from './components/Motion';
 import {SafeZoneOverlay} from './components/SafeZoneOverlay';
+import {SiteWalkthroughStage} from './components/SiteWalkthrough';
 import {Starburst} from './components/Starburst';
 import {useLoadFonts} from './fonts';
 import {SE_IMPACT, SE_POP, SE_SPARKLE, SE_WHOOSH} from './se';
@@ -943,6 +944,40 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
       <CameraShake triggers={shakeTriggers}>
         <KineticWatermark label={`${props.score}PT`} opacity={0.07} />
 
+        {/* Live Site Walkthrough Mode (when sanitized amazon-hikaku.com HTML is attached) */}
+        {props.siteHtmlPath && !inClosingTail && activeTurn ? (
+          <>
+            <SiteWalkthroughStage
+              props={props}
+              turn={activeTurn.turn}
+              prevTurn={activeTurn.index > 0 ? turnRanges[activeTurn.index - 1]?.turn : undefined}
+              turnIndex={activeTurn.index}
+              totalTurns={turnRanges.length}
+              localFrame={frame - activeTurn.from}
+              turnFrames={activeTurn.frames}
+              narrationFrames={activeTurn.narrationFrames}
+              listenerName={listenerName}
+            />
+            {activeTurn.turn.tone === 'score' ? (
+              <>
+                <ConfettiBurst
+                  cx={540}
+                  cy={520}
+                  startFrame={activeTurn.from}
+                  count={36}
+                  spread={420}
+                />
+                <SparkleCluster
+                  startFrame={activeTurn.from + 4}
+                  cx={760}
+                  cy={440}
+                  spread={150}
+                />
+              </>
+            ) : null}
+          </>
+        ) : (
+        <>
         {/* Upper stage: Hook (turn 0) -> Q&A Data Board -> Score Climax */}
         {inClosingTail || (activeTurn && activeTurn.turn.tone === 'score') ? (
           <>
@@ -1039,6 +1074,8 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
             listenerName={listenerName}
           />
         ) : null}
+        </>
+        )}
       </CameraShake>
 
       <ImpactFlash triggers={flashTriggers} />
@@ -1188,15 +1225,31 @@ export const SafeZoneDailyTalkHook: React.FC<DailyTalkReelProps> = (props) => {
   const turn = props.dialogue[0] ?? {speaker: 'pochi', text: props.hookHeadline ?? props.name1};
   return (
     <AnimatedStripeBackground>
-      <TalkHookBoard props={props} turn={turn} localFrame={20} isStill />
-      <TalkCharacterAndBubble
-        turn={turn}
-        turnIndex={0}
-        localFrame={20}
-        narrationFrames={60}
-        listenerName={props.listenerName?.trim() || '聞き手'}
-        isStill
-      />
+      {props.siteHtmlPath ? (
+        <SiteWalkthroughStage
+          props={props}
+          turn={turn}
+          turnIndex={0}
+          totalTurns={props.dialogue.length}
+          localFrame={20}
+          turnFrames={90}
+          narrationFrames={60}
+          listenerName={props.listenerName?.trim() || '聞き手'}
+          isStill
+        />
+      ) : (
+        <>
+          <TalkHookBoard props={props} turn={turn} localFrame={20} isStill />
+          <TalkCharacterAndBubble
+            turn={turn}
+            turnIndex={0}
+            localFrame={20}
+            narrationFrames={60}
+            listenerName={props.listenerName?.trim() || '聞き手'}
+            isStill
+          />
+        </>
+      )}
       <ProgressSteps steps={['注目', '徹底検証', 'ポイント', 'スコア']} active={0} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
@@ -1214,15 +1267,32 @@ export const SafeZoneDailyTalkDialogue: React.FC<DailyTalkReelProps> = (props) =
   const turn = props.dialogue[idx];
   return (
     <AnimatedStripeBackground>
-      <TalkDataBoard props={props} turn={turn} turnIndex={idx} localFrame={20} isStill />
-      <TalkCharacterAndBubble
-        turn={turn}
-        turnIndex={idx}
-        localFrame={20}
-        narrationFrames={60}
-        listenerName={props.listenerName?.trim() || '聞き手'}
-        isStill
-      />
+      {props.siteHtmlPath ? (
+        <SiteWalkthroughStage
+          props={props}
+          turn={turn}
+          prevTurn={idx > 0 ? props.dialogue[idx - 1] : undefined}
+          turnIndex={idx}
+          totalTurns={props.dialogue.length}
+          localFrame={20}
+          turnFrames={90}
+          narrationFrames={60}
+          listenerName={props.listenerName?.trim() || '聞き手'}
+          isStill
+        />
+      ) : (
+        <>
+          <TalkDataBoard props={props} turn={turn} turnIndex={idx} localFrame={20} isStill />
+          <TalkCharacterAndBubble
+            turn={turn}
+            turnIndex={idx}
+            localFrame={20}
+            narrationFrames={60}
+            listenerName={props.listenerName?.trim() || '聞き手'}
+            isStill
+          />
+        </>
+      )}
       <ProgressSteps steps={['注目', '徹底検証', 'ポイント', 'スコア']} active={1} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
@@ -1236,15 +1306,32 @@ export const SafeZoneDailyTalkScore: React.FC<DailyTalkReelProps> = (props) => {
   const turn = props.dialogue[idx];
   return (
     <AnimatedStripeBackground>
-      <TalkScoreClimaxBoard props={props} localFrame={20} isStill />
-      <TalkCharacterAndBubble
-        turn={turn}
-        turnIndex={idx}
-        localFrame={20}
-        narrationFrames={60}
-        listenerName={props.listenerName?.trim() || '聞き手'}
-        isStill
-      />
+      {props.siteHtmlPath ? (
+        <SiteWalkthroughStage
+          props={props}
+          turn={turn}
+          prevTurn={idx > 0 ? props.dialogue[idx - 1] : undefined}
+          turnIndex={idx}
+          totalTurns={props.dialogue.length}
+          localFrame={20}
+          turnFrames={90}
+          narrationFrames={60}
+          listenerName={props.listenerName?.trim() || '聞き手'}
+          isStill
+        />
+      ) : (
+        <>
+          <TalkScoreClimaxBoard props={props} localFrame={20} isStill />
+          <TalkCharacterAndBubble
+            turn={turn}
+            turnIndex={idx}
+            localFrame={20}
+            narrationFrames={60}
+            listenerName={props.listenerName?.trim() || '聞き手'}
+            isStill
+          />
+        </>
+      )}
       <ProgressSteps steps={['注目', '徹底検証', 'ポイント', 'スコア']} active={3} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>

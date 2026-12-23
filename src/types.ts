@@ -136,6 +136,10 @@ export type TalkTurn = {
   pose?: TalkPose;
   /** Visual emphasis mode: 'score' triggers the Starburst + product spec card climax */
   tone?: TalkTone;
+  /** Optional target scroll offset (in mobile CSS px) when siteHtmlPath/siteUrl is enabled */
+  siteScrollY?: number;
+  /** Optional short status badge shown on the browser header bar (e.g. "採点内訳をチェック") */
+  siteLabel?: string;
 };
 
 export type DailyTalkTiming = {
@@ -172,6 +176,10 @@ export type DailyTalkReelProps = {
   bgm?: string;
   /** Explicit total duration; render script fills this from ffprobe. */
   durationInFrames?: number;
+  /** Live amazon-hikaku.com product detail URL (fetched & sanitized by render.mjs with zero Amazon images) */
+  siteUrl?: string;
+  /** Relative path under public/ to sanitized site HTML (auto-populated by render.mjs when siteUrl is set) */
+  siteHtmlPath?: string;
   /** Injected by calculateMetadata. */
   _timing?: DailyTalkTiming;
 };

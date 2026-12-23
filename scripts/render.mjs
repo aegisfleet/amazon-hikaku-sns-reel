@@ -24,6 +24,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {prepareSanitizedSitePage} from './sanitize-site.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'public');
@@ -410,6 +411,15 @@ if (!isStill && DAILY_COMPS.has(comp)) {
       : Math.round(2.8 * 30) + questionFrames;
 
   props.durationInFrames = hookFrames + mainFrames + cautionFrames + closingFrames;
+}
+
+if (DAILY_TALK_COMPS.has(comp) && props.siteUrl && !props.siteHtmlPath) {
+  const siteOutDir = path.join(stagedDir, 'site');
+  await prepareSanitizedSitePage({siteUrl: props.siteUrl, outDir: siteOutDir});
+  props.siteHtmlPath = path
+    .relative(publicDir, path.join(siteOutDir, 'index.html'))
+    .replace(/\\/g, '/');
+  console.log(`Sanitized site page staged (zero Amazon images): ${props.siteHtmlPath}`);
 }
 
 if (DAILY_TALK_COMPS.has(comp) && Array.isArray(props.dialogue)) {
