@@ -11,7 +11,7 @@ import {
 import {AudioWaveBars} from './Motion';
 import {Starburst} from './Starburst';
 import {FONT_FAMILY, GOLD, NAVY, RED, WHITE, YELLOW} from '../theme';
-import {DailyTalkReelProps, TalkPose, TalkTurn} from '../types';
+import {DailyTalkReelProps, TalkPose, TalkSiteSection, TalkTurn} from '../types';
 
 const POCHI_BUBBLE_BG = '#FFF8D6';
 const LISTENER_BUBBLE_BG = '#FFE4EE';
@@ -33,21 +33,89 @@ const pickPose = (turn: TalkTurn, index: number): TalkPose => {
   return index % 2 === 1 ? 'point' : 'check';
 };
 
-/** Default scroll stops (in mobile CSS px before 2x scale) when turn.siteScrollY is omitted. */
+type SectionOffsets = Partial<Record<TalkSiteSection, number>>;
+
+const findHeadingByText = (doc: Document, keywords: string[]): HTMLElement | null => {
+  const headings = Array.from(doc.querySelectorAll('h2, h3')) as HTMLElement[];
+  for (const kw of keywords) {
+    const match = headings.find((el) => (el.textContent || '').includes(kw));
+    if (match) return match;
+  }
+  return null;
+};
+
+/**
+ * Measure exact CSS pixel Y offsets of semantic sections directly from the
+ * live sanitized amazon-hikaku.com DOM inside the iframe. Works for ANY product page.
+ */
+const measureSectionOffsets = (doc: Document, win: Window): SectionOffsets => {
+  const topOf = (el: Element | null, pad = 16): number | undefined => {
+    if (!el) return undefined;
+    const rect = el.getBoundingClientRect();
+    return Math.max(0, Math.round(rect.top + win.scrollY - pad));
+  };
+
+  return {
+    hero: 0,
+    plus:
+      topOf(doc.querySelector('.hero-score-plus'), 18) ??
+      topOf(doc.querySelector('.hero-score-rationale'), 16) ??
+      220,
+    minus:
+      topOf(doc.querySelector('.hero-score-minus'), 24) ??
+      topOf(doc.querySelector('.hero-eval-cons, .cons-card'), 18) ??
+      580,
+    reviews:
+      topOf(findHeadingByText(doc, ['購入者の声', 'ユーザーレビュー']), 14) ??
+      topOf(doc.querySelector('.pros-cons-grid'), 14) ??
+      1350,
+    features:
+      topOf(findHeadingByText(doc, ['商品の特徴']), 14) ??
+      topOf(doc.querySelector('.feature-grid'), 14) ??
+      920,
+    compare:
+      topOf(findHeadingByText(doc, ['競合商品との比較']), 14) ??
+      topOf(doc.querySelector('.competitor-cards'), 14) ??
+      1900,
+    summary:
+      topOf(findHeadingByText(doc, ['まとめ']), 14) ?? 0,
+  };
+};
+
+const inferSection = (turn: TalkTurn, index: number, totalTurns: number): TalkSiteSection => {
+  if (turn.siteSection) return turn.siteSection;
+  if (index === 0) return 'hero';
+  if (turn.tone === 'caution') return 'minus';
+  if (turn.tone === 'score') return 'reviews';
+  if (index <= 2) return 'plus';
+  if (index < totalTurns - 1) return 'minus';
+  return 'reviews';
+};
+
 export const resolveTurnScrollY = (
   turn: TalkTurn,
   index: number,
   totalTurns: number,
+  offsets: SectionOffsets,
 ): number => {
   if (typeof turn.siteScrollY === 'number' && Number.isFinite(turn.siteScrollY)) {
     return Math.max(0, turn.siteScrollY);
   }
-  if (index === 0) return 0;
-  if (turn.tone === 'score') return 0;
-  if (turn.tone === 'caution') return 820;
-  const presets = [0, 260, 560, 860, 1220, 0];
-  if (index < presets.length) return presets[index];
-  return Math.round((index / Math.max(1, totalTurns - 1)) * 1200);
+  const section = inferSection(turn, index, totalTurns);
+  const measured = offsets[section];
+  if (typeof measured === 'number' && Number.isFinite(measured)) {
+    return measured;
+  }
+  const fallback: Record<TalkSiteSection, number> = {
+    hero: 0,
+    plus: 220,
+    minus: 580,
+    reviews: 1350,
+    features: 920,
+    compare: 1900,
+    summary: 0,
+  };
+  return fallback[section];
 };
 
 const formatDisplayUrl = (siteUrl?: string): string => {
@@ -59,15 +127,19 @@ const pickCompactBubbleFontSize = (text: string): number => {
   const len = text.trim().length;
   if (len <= 24) return 38;
   if (len <= 36) return 34;
-  if (len <= 48) return 30;
+  if (len <= 50) return 30;
   return 27;
 };
 
 /**
  * Live Site Walkthrough Stage (100% Amazon-TOS safe: renders sanitized amazon-hikaku.com
- * HTML/CSS with ZERO Amazon product images inside a smartphone browser frame).
+ * HTML/CSS with ZERO Amazon product images inside a full-width smartphone browser frame).
  *
- * Strictly stays inside IG/Threads SafeZone: x=36..892, y=204..1544.
+ * Layout calibrated to real Instagram Reels UI:
+ * - Upper half (y=204..1118): FULL WIDTH x=36..1044 (width=1008), since IG right icons
+ *   only begin in the lower-right half (y >= 1100).
+ * - Lower half (y=1134..1540): LEFT-ALIGNED x=36..892 (width=856), strictly clear of
+ *   IG lower-right icons (x >= 910) and bottom caption bar (y >= 1560).
  */
 export const SiteWalkthroughStage: React.FC<{
   props: DailyTalkReelProps;
@@ -96,14 +168,22 @@ export const SiteWalkthroughStage: React.FC<{
   const isPochi = turn.speaker === 'pochi';
   const isHook = turnIndex === 0;
   const isScore = turn.tone === 'score';
-  const isCaution = turn.tone === 'caution';
+  const isCaution = turn.tone === 'caution' || turn.siteSection === 'minus';
   const pose = pickPose(turn, turnIndex);
+  const section = inferSection(turn, turnIndex, totalTurns);
 
-  // Smooth spring scroll from previous turn's Y offset to current turn's Y offset + gentle reading drift
-  const targetY = resolveTurnScrollY(turn, turnIndex, totalTurns);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const [iframeHandle] = useState(() =>
+    props.siteHtmlPath ? delayRender('Loading sanitized site page') : null,
+  );
+  const [sectionOffsets, setSectionOffsets] = useState<SectionOffsets>({});
+  const [iframeReady, setIframeReady] = useState(false);
+
+  // Smooth spring scroll between live-measured DOM section positions + gentle reading drift
+  const targetY = resolveTurnScrollY(turn, turnIndex, totalTurns, sectionOffsets);
   const prevY =
     prevTurn && turnIndex > 0
-      ? resolveTurnScrollY(prevTurn, turnIndex - 1, totalTurns)
+      ? resolveTurnScrollY(prevTurn, turnIndex - 1, totalTurns, sectionOffsets)
       : targetY;
 
   const scrollSpring = isStill
@@ -111,21 +191,15 @@ export const SiteWalkthroughStage: React.FC<{
     : spring({
         frame: localFrame,
         fps,
-        config: {damping: 18, stiffness: 110},
+        config: {damping: 18, stiffness: 105},
         durationInFrames: 24,
       });
   const readingDrift = isStill
     ? 0
-    : interpolate(localFrame, [0, Math.max(1, turnFrames)], [0, isScore ? 0 : 28], {
+    : interpolate(localFrame, [0, Math.max(1, turnFrames)], [0, isHook ? 12 : 24], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [iframeHandle] = useState(() =>
-    props.siteHtmlPath ? delayRender('Loading sanitized site page') : null,
-  );
-  const [iframeReady, setIframeReady] = useState(false);
-
   const currentScrollY =
     interpolate(scrollSpring, [0, 1], [prevY, targetY]) + readingDrift;
 
@@ -138,8 +212,12 @@ export const SiteWalkthroughStage: React.FC<{
 
   const handleIframeLoad = () => {
     const win = iframeRef.current?.contentWindow;
-    if (win) {
-      win.scrollTo(0, Math.round(currentScrollY));
+    const doc = iframeRef.current?.contentDocument;
+    if (win && doc) {
+      const measured = measureSectionOffsets(doc, win);
+      setSectionOffsets(measured);
+      const initialY = resolveTurnScrollY(turn, turnIndex, totalTurns, measured);
+      win.scrollTo(0, Math.round(initialY));
     }
     setIframeReady(true);
     if (iframeHandle !== null) {
@@ -147,7 +225,6 @@ export const SiteWalkthroughStage: React.FC<{
     }
   };
 
-  // Banner / bubble animations
   const bannerPop = isStill
     ? 1
     : spring({
@@ -180,18 +257,21 @@ export const SiteWalkthroughStage: React.FC<{
   const visibleChars = Math.max(1, Math.ceil(text.length * revealRatio));
   const bubbleFontSize = pickCompactBubbleFontSize(text);
 
-  const hookHeadline = (props.hookHeadline || turn.boardTitle || turn.text).trim();
-  const calloutLabel =
-    turn.siteLabel?.trim() ||
-    (isScore
-      ? '総合採点スコア発表'
-      : isCaution
-        ? 'ここだけ注意'
-        : isHook
-          ? '実データ徹底検証'
-          : isPochi
-            ? 'ポちの検証ポイント'
-            : '視聴者のギモン');
+  const sectionTagMap: Record<TalkSiteSection, string> = {
+    hero: '本日の紹介',
+    plus: '＋ プラス評価（良いところ）',
+    minus: '− マイナス評価（注意点）',
+    reviews: '🗣️ 実際に使った人の感想',
+    features: '📦 商品の特徴',
+    compare: '⚔️ ライバル比較',
+    summary: '🎯 まとめ・総評',
+  };
+
+  const calloutLabel = turn.siteLabel?.trim() || sectionTagMap[section];
+  const hookHeadline = (
+    props.hookHeadline ||
+    `今日は「${props.name1}」の紹介です！`
+  ).trim();
 
   return (
     <div
@@ -199,28 +279,28 @@ export const SiteWalkthroughStage: React.FC<{
         position: 'absolute',
         left: 36,
         top: 204,
-        width: 856, // x = 36..892 (strictly clear of IG right action icons at x >= 910)
-        height: 1340, // y = 204..1544 (strictly clear of IG bottom caption bar at y >= 1560)
+        width: 1008, // Full width x=36..1044 for the upper half!
+        height: 1340, // y=204..1544
         fontFamily: FONT_FAMILY,
       }}
     >
-      {/* 1. Top High-Impact Hook / Evidence Callout Bar (y=204..324) */}
+      {/* 1. Full-Width Top Banner (y=204..320, x=36..1044) */}
       <div
         style={{
           position: 'relative',
           width: '100%',
-          height: 120,
+          height: 116,
           backgroundColor: isCaution ? '#991B1B' : NAVY,
           borderRadius: 24,
           border: `5px solid ${isCaution ? '#FCA5A5' : GOLD}`,
-          padding: '10px 22px',
+          padding: '10px 24px',
           boxSizing: 'border-box',
           boxShadow: '0 14px 30px rgba(23,43,74,0.34)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
           gap: 6,
-          transform: `scale(${interpolate(bannerPop, [0, 1], [0.95, 1])})`,
+          transform: `scale(${interpolate(bannerPop, [0, 1], [0.96, 1])})`,
           opacity: bannerPop,
         }}
       >
@@ -236,7 +316,7 @@ export const SiteWalkthroughStage: React.FC<{
               whiteSpace: 'nowrap',
             }}
           >
-            {isHook ? '● 徹底検証' : `📍 ${calloutLabel}`}
+            {isHook ? '● 本日の徹底検証' : calloutLabel}
           </span>
           <span
             style={{
@@ -248,7 +328,7 @@ export const SiteWalkthroughStage: React.FC<{
               textOverflow: 'ellipsis',
             }}
           >
-            {props.category} ｜ {props.name1}
+            {props.category} ｜ 独自採点 {props.score}点
           </span>
         </div>
 
@@ -256,10 +336,10 @@ export const SiteWalkthroughStage: React.FC<{
           style={{
             color: WHITE,
             fontSize: isHook
-              ? hookHeadline.length <= 22
-                ? 36
-                : 30
-              : 32,
+              ? hookHeadline.length <= 24
+                ? 38
+                : 32
+              : 34,
             fontWeight: 800,
             lineHeight: 1.2,
             whiteSpace: 'nowrap',
@@ -270,20 +350,20 @@ export const SiteWalkthroughStage: React.FC<{
           {isHook
             ? hookHeadline
             : isScore
-              ? `独自採点 ${props.score}点！ 参考価格 ¥${props.price}`
+              ? `総合 ${props.score}点！ 参考価格 ¥${props.price}（調査時点）`
               : turn.boardValue
                 ? `${turn.boardTitle ? `${turn.boardTitle}：` : ''}${turn.boardValue}`
-                : turn.boardTitle || props.hookBadge || props.name1}
+                : turn.boardTitle || props.name1}
         </div>
       </div>
 
-      {/* 2. Real Sanitized amazon-hikaku.com Smartphone Browser Frame (y=336..1162) */}
+      {/* 2. Full-Width Real Sanitized amazon-hikaku.com Browser Frame (y=332..1118, x=36..1044) */}
       <div
         style={{
           position: 'relative',
           marginTop: 12,
           width: '100%',
-          height: 826,
+          height: 786,
           borderRadius: 28,
           border: `6px solid ${NAVY}`,
           backgroundColor: '#0F172A',
@@ -296,7 +376,7 @@ export const SiteWalkthroughStage: React.FC<{
         {/* Browser Chrome Header */}
         <div
           style={{
-            height: 50,
+            height: 48,
             backgroundColor: '#0F172A',
             padding: '0 18px',
             display: 'flex',
@@ -319,7 +399,7 @@ export const SiteWalkthroughStage: React.FC<{
               color: '#E2E8F0',
               fontSize: 20,
               fontWeight: 700,
-              padding: '5px 16px',
+              padding: '4px 16px',
               borderRadius: 999,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -335,7 +415,7 @@ export const SiteWalkthroughStage: React.FC<{
               color: WHITE,
               fontSize: 18,
               fontWeight: 800,
-              padding: '4px 12px',
+              padding: '4px 14px',
               borderRadius: 999,
               whiteSpace: 'nowrap',
             }}
@@ -344,7 +424,7 @@ export const SiteWalkthroughStage: React.FC<{
           </div>
         </div>
 
-        {/* Scrollable Real Site Viewport (2x Retina Crisp DOM) */}
+        {/* Full-Width Scrollable Real Site Viewport (996x726 at 2x Retina) */}
         <div
           style={{
             position: 'relative',
@@ -364,8 +444,8 @@ export const SiteWalkthroughStage: React.FC<{
                 position: 'absolute',
                 left: 0,
                 top: 0,
-                width: 422, // 422 * 2 = 844px exact fit inside 856 - 12px border
-                height: 383, // 383 * 2 = 766px exact viewport height (prevents GPU texture clipping)
+                width: 498, // 498 * 2 = 996px exact fit inside 1008 - 12px border
+                height: 363, // 363 * 2 = 726px exact viewport height
                 border: 'none',
                 pointerEvents: 'none',
                 transformOrigin: 'top left',
@@ -374,53 +454,52 @@ export const SiteWalkthroughStage: React.FC<{
             />
           ) : null}
 
-          {/* Subtle top/bottom vignette to frame the scrollable page cleanly */}
           <div
             style={{
               position: 'absolute',
               left: 0,
               right: 0,
               bottom: 0,
-              height: 44,
+              height: 40,
               background:
-                'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.16) 100%)',
+                'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.14) 100%)',
               pointerEvents: 'none',
             }}
           />
 
-          {/* Climax Starburst Score Badge + Two-Choice Question Pill over real page */}
+          {/* Climax Starburst Score Badge + Two-Choice Question Pill */}
           {isScore ? (
             <>
               <div
                 style={{
                   position: 'absolute',
                   right: 18,
-                  top: 18,
-                  width: 224,
-                  height: 224,
-                  transform: `scale(${interpolate(badgeSlam, [0, 1], [1.6, 1])}) rotate(${interpolate(badgeSlam, [0, 1], [-16, 0])}deg)`,
+                  top: 16,
+                  width: 216,
+                  height: 216,
+                  transform: `scale(${interpolate(badgeSlam, [0, 1], [1.55, 1])}) rotate(${interpolate(badgeSlam, [0, 1], [-16, 0])}deg)`,
                   opacity: Math.min(1, badgeSlam * 1.4),
                 }}
               >
-                <Starburst score={props.score} rOut={112} style={{left: 0, top: 0}} />
+                <Starburst score={props.score} rOut={108} style={{left: 0, top: 0}} />
               </div>
               {props.question ? (
                 <div
                   style={{
                     position: 'absolute',
-                    left: 16,
-                    right: 16,
-                    bottom: 18,
+                    left: 20,
+                    right: 20,
+                    bottom: 16,
                     backgroundColor: LISTENER_CHIP_BG,
                     color: WHITE,
-                    fontSize: props.question.length > 26 ? 22 : 25,
+                    fontSize: props.question.length > 28 ? 23 : 26,
                     fontWeight: 800,
-                    padding: '12px 20px',
-                    lineHeight: 1.25,
+                    padding: '12px 22px',
                     borderRadius: 999,
                     border: `4px solid ${WHITE}`,
                     boxShadow: '0 12px 28px rgba(225,29,72,0.45)',
                     textAlign: 'center',
+                    lineHeight: 1.25,
                   }}
                 >
                   💬 {props.question}
@@ -431,13 +510,13 @@ export const SiteWalkthroughStage: React.FC<{
         </div>
       </div>
 
-      {/* 3. Compact Lower Talk Stage (y=1178..1544, 100% inside IG SafeZone) */}
+      {/* 3. Lower-Left Talk Stage (y=1134..1540, width=856 -> x=36..892, strictly clear of IG lower-right icons!) */}
       <div
         style={{
           position: 'relative',
-          marginTop: 14,
-          width: '100%',
-          height: 368,
+          marginTop: 16,
+          width: 856,
+          height: 404,
           display: 'flex',
           alignItems: 'flex-end',
           gap: 18,
@@ -576,7 +655,6 @@ export const SiteWalkthroughStage: React.FC<{
               </span>
             </div>
 
-            {/* Left-pointing speech tail toward Pochi */}
             {isPochi ? (
               <svg
                 width={26}

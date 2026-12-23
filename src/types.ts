@@ -116,6 +116,14 @@ export const FPS = 30;
 export type TalkSpeaker = 'pochi' | 'listener';
 export type TalkPose = 'point' | 'check' | 'search';
 export type TalkTone = 'normal' | 'emphasis' | 'caution' | 'score';
+export type TalkSiteSection =
+  | 'hero'
+  | 'plus'
+  | 'minus'
+  | 'reviews'
+  | 'features'
+  | 'compare'
+  | 'summary';
 
 export type TalkTurn = {
   /** 'pochi' (male host, yellow bubble) or 'listener' (female questioner, pink bubble) */
@@ -136,7 +144,9 @@ export type TalkTurn = {
   pose?: TalkPose;
   /** Visual emphasis mode: 'score' triggers the Starburst + product spec card climax */
   tone?: TalkTone;
-  /** Optional target scroll offset (in mobile CSS px) when siteHtmlPath/siteUrl is enabled */
+  /** Semantic section of amazon-hikaku.com to auto-scroll to (auto-measured from live DOM) */
+  siteSection?: TalkSiteSection;
+  /** Optional explicit scroll offset override (in mobile CSS px) when siteHtmlPath/siteUrl is enabled */
   siteScrollY?: number;
   /** Optional short status badge shown on the browser header bar (e.g. "採点内訳をチェック") */
   siteLabel?: string;

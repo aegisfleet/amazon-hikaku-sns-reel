@@ -3,53 +3,58 @@
   "name1": "タイガー魔法瓶 スクリューマグ 500ml",
   "name2": "MMZ-W050（パッキン一体型）",
   "score": 92,
-  "price": "2,980",
-  "hookHeadline": "水筒のパッキン洗い、まだ手で外してるの！？",
-  "hookBadge": "食洗機まるごとOKの92点モデル",
+  "price": "2,680",
+  "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
+  "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
+  "hookBadge": "独自採点92点・食洗機OK",
   "listenerName": "聞き手",
   "dialogue": [
     {
       "speaker": "pochi",
-      "text": "水筒のパッキンを毎回外して洗うの、正直めんどくさくないですか！？",
-      "pose": "point"
-    },
-    {
-      "speaker": "listener",
-      "text": "めちゃくちゃ面倒！しかも付け忘れてカバンの中で漏れたことあります…",
-      "boardTitle": "毎日使う水筒の最大の悩み",
-      "boardValue": "パッキン洗い＆紛失",
-      "pose": "search"
-    },
-    {
-      "speaker": "pochi",
-      "text": "そこでこれ！せんとパッキンが一体型だから、外さずそのまま食洗機にポイで完了！",
-      "boardTitle": "タイガー独自「らくらくキャップ」",
-      "boardValue": "パッキン一体型",
-      "boardSub": "パーツは本体とフタの2点だけ・食洗機OK",
+      "text": "今日はタイガー魔法瓶のスクリューマグ500mlの紹介です！独自採点はなんと92点！",
       "pose": "point",
-      "tone": "emphasis"
+      "siteSection": "hero"
     },
     {
       "speaker": "listener",
-      "text": "でも500mlって持ち歩くと結構重くないですか？",
-      "boardTitle": "持ち運びやすさはどう？",
-      "boardValue": "500mlの重さチェック",
-      "pose": "search"
+      "text": "92点ってすごいですね！具体的にどこがそんなに高評価なんですか？",
+      "boardTitle": "高評価の理由をチェック",
+      "boardValue": "プラス評価の内訳",
+      "pose": "search",
+      "siteSection": "plus"
     },
     {
       "speaker": "pochi",
-      "text": "なんと約190グラム！スマホ1台分とほぼ同じ軽さ！ただし広口だけど氷は小さめ推奨です。",
-      "boardTitle": "500mlクラス最軽量級",
-      "boardValue": "約190g",
-      "boardSub": "※注意点：直飲み専用・大きめの氷は入りにくい",
-      "pose": "check",
-      "tone": "caution"
+      "text": "プラス評価の筆頭はパッキン一体型！外さずそのまま食洗機OKで、しかも約190gの超軽量なんです！",
+      "boardTitle": "＋5点 らくらくキャップ＆超軽量",
+      "boardValue": "食洗機OK × 約190g",
+      "pose": "point",
+      "tone": "emphasis",
+      "siteSection": "plus"
+    },
+    {
+      "speaker": "listener",
+      "text": "逆にマイナス評価とか、気になるところはないんですか？",
+      "boardTitle": "購入前に知りたい弱点",
+      "boardValue": "マイナス評価をチェック",
+      "pose": "search",
+      "siteSection": "minus"
     },
     {
       "speaker": "pochi",
-      "text": "調査スコアは堂々の92点！比較表と採点内訳はプロフィールのリンクからチェックしてね！",
+      "text": "減点ポイントはここ！スクリュー式なので片手のワンタッチ開閉は非対応で、パッキン劣化時はせんごとの交換になります。",
+      "boardTitle": "−1点 ここは事前に確認",
+      "boardValue": "片手開閉は非対応",
       "pose": "check",
-      "tone": "score"
+      "tone": "caution",
+      "siteSection": "minus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "実際に使った人の感想でも「軽くて洗うのが劇的にラク」と高評価が多数！詳しい比較表はプロフィールのリンクからチェックしてね！",
+      "pose": "check",
+      "tone": "score",
+      "siteSection": "reviews"
     }
   ],
   "question": "水筒は「軽さ重視」？「洗いやすさ重視」？コメントで教えて！",

@@ -913,7 +913,7 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
     : turnRanges[turnRanges.length - 1];
 
   // Progress steps (4 acts: フック / 検証 / 注意点or特徴 / スコア)
-  const steps = ['注目', '徹底検証', 'ポイント', 'スコア'];
+  const steps = props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア'];
   let activeStep = 0;
   if (frame >= closingFrom || (scoreTurnRange && frame >= scoreTurnRange.from && hasExplicitScoreTurn)) {
     activeStep = 3;
