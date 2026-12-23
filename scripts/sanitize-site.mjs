@@ -20,21 +20,53 @@ const CSS_FILES = [
   '/css/search.css',
 ];
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Fetch with spaced retries (2026-12-23 operator decision: on site-fetch
+ * failure, wait and retry rather than falling back to the data-board form).
+ * Up to 4 attempts total, waiting 2s / 5s / 10s between them, so a transient
+ * outage costs at most ~17s of waiting plus per-attempt timeouts and does
+ * not stall the cron run. Client errors other than 429 are not retried.
+ */
 async function fetchText(url) {
-  const res = await fetch(url, {
-    headers: {'User-Agent': USER_AGENT},
-    redirect: 'follow',
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch ${url}: HTTP ${res.status}`);
+  const retryDelaysMs = [2000, 5000, 10000];
+  let lastError;
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: {'User-Agent': USER_AGENT},
+        redirect: 'follow',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) {
+        return await res.text();
+      }
+      const err = new Error(`Failed to fetch ${url}: HTTP ${res.status}`);
+      if (res.status !== 429 && res.status < 500) {
+        throw err; // non-retryable client error
+      }
+      lastError = err;
+    } catch (err) {
+      if (/HTTP 4\d\d/.test(err.message) && !/HTTP 429/.test(err.message)) {
+        throw err;
+      }
+      lastError = err;
+    }
+    if (attempt < retryDelaysMs.length) {
+      console.warn(
+        `[sanitize-site] fetch failed (${lastError.message}); retrying in ${retryDelaysMs[attempt] / 1000}s (attempt ${attempt + 2}/${retryDelaysMs.length + 1})`,
+      );
+      await sleep(retryDelaysMs[attempt]);
+    }
   }
-  return res.text();
+  throw lastError;
 }
 
 function sanitizeCss(css) {
   return css
     .replace(/@import\s+url\([^)]+\)\s*;/gi, '')
-    .replace(/url\(['"]?https?:\/\/[^'")]+['"]?\)/gi, 'none');
+    .replace(/url\(['"]?[^'")]+['"]?\)/gi, 'none');
 }
 
 function buildCaptureOverrideCss() {
@@ -124,11 +156,17 @@ export function sanitizeHtml(rawHtml) {
   html = html.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '');
   // 2. Remove ALL <img> tags (zero Amazon/Keepa/third-party images can survive)
   html = html.replace(/<img\b[^>]*>/gi, '');
+  // 2b. Remove other media-bearing elements that could carry product images
+  html = html.replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, '');
+  html = html.replace(/<video\b[^>]*>[\s\S]*?<\/video>/gi, '');
+  html = html.replace(/<(?:source|iframe|object|embed)\b[^>]*>/gi, '');
+  html = html.replace(/<image\b[^>]*>/gi, ''); // SVG <image>
+  html = html.replace(/\ssrcset="[^"]*"/gi, '');
   // 3. Remove external stylesheets/preconnects/fonts, rewrite local CSS to ./css/
   html = html.replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi, '');
   html = html.replace(/href="\/css\//g, 'href="./css/');
-  // 4. Remove inline url(http...) references
-  html = html.replace(/url\(['"]?https?:\/\/[^'")]+['"]?\)/gi, 'none');
+  // 4. Remove inline url(...) references (external and relative alike)
+  html = html.replace(/url\(['"]?[^'")]+['"]?\)/gi, 'none');
   // 5. Inject clean mobile reel stylesheet right before </head>
   html = html.replace(/<\/head>/i, `${buildCaptureOverrideCss()}\n</head>`);
   return html;
@@ -169,8 +207,8 @@ export async function prepareSanitizedSitePage({
 
   const cleanHtml = sanitizeHtml(rawHtml);
   // Hard safety assertion: zero media-amazon or images-amazon img tags may remain
-  if (/<img\b/i.test(cleanHtml)) {
-    throw new Error('Sanitization assertion failed: <img> tag still present');
+  if (/<(?:img|picture|video|source|iframe|object|embed|image)\b/i.test(cleanHtml)) {
+    throw new Error('Sanitization assertion failed: media tag still present');
   }
   fs.writeFileSync(path.join(outDir, 'index.html'), cleanHtml, 'utf8');
   return {htmlFile: path.join(outDir, 'index.html')};

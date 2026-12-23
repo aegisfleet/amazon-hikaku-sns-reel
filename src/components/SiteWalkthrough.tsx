@@ -35,6 +35,22 @@ const pickPose = (turn: TalkTurn, index: number): TalkPose => {
 
 type SectionOffsets = Partial<Record<TalkSiteSection, number>>;
 
+/**
+ * Scroll positioning (2026-12-23 user feedback): a section must arrive from
+ * slightly ABOVE its top and drift down gradually, so the section heading /
+ * first item is still on screen when the listener's question turn ends.
+ * Previously the lead-in pad was only 18-24 CSS px while each turn drifted
+ * 24px, so after the listener turn the section top had already scrolled off.
+ * Now: arrive SECTION_LEAD_PX above the section top, drift DRIFT_PX_PER_TURN
+ * per turn, capped at MAX_SECTION_DRIFT_PX within one section run. With the
+ * usual listener+pochi pair the section top ends 56-28=28 CSS px (56 display
+ * px at 2x) below the viewport top — still clearly visible.
+ * All values are CSS px inside the iframe (displayed at 2x).
+ */
+const SECTION_LEAD_PX = 56;
+const DRIFT_PX_PER_TURN = 14;
+const MAX_SECTION_DRIFT_PX = 28;
+
 const findHeadingByText = (doc: Document, keywords: string[]): HTMLElement | null => {
   const headings = Array.from(doc.querySelectorAll('h2, h3')) as HTMLElement[];
   for (const kw of keywords) {
@@ -58,27 +74,27 @@ const measureSectionOffsets = (doc: Document, win: Window): SectionOffsets => {
   return {
     hero: 0,
     plus:
-      topOf(doc.querySelector('.hero-score-plus'), 18) ??
-      topOf(doc.querySelector('.hero-score-rationale'), 16) ??
-      220,
+      topOf(doc.querySelector('.hero-score-plus'), SECTION_LEAD_PX) ??
+      topOf(doc.querySelector('.hero-score-rationale'), SECTION_LEAD_PX) ??
+      182,
     minus:
-      topOf(doc.querySelector('.hero-score-minus'), 24) ??
-      topOf(doc.querySelector('.hero-eval-cons, .cons-card'), 18) ??
-      580,
+      topOf(doc.querySelector('.hero-score-minus'), SECTION_LEAD_PX) ??
+      topOf(doc.querySelector('.hero-eval-cons, .cons-card'), SECTION_LEAD_PX) ??
+      524,
     reviews:
-      topOf(findHeadingByText(doc, ['購入者の声', 'ユーザーレビュー']), 14) ??
-      topOf(doc.querySelector('.pros-cons-grid'), 14) ??
-      1350,
+      topOf(findHeadingByText(doc, ['購入者の声', 'ユーザーレビュー']), SECTION_LEAD_PX) ??
+      topOf(doc.querySelector('.pros-cons-grid'), SECTION_LEAD_PX) ??
+      1308,
     features:
-      topOf(findHeadingByText(doc, ['商品の特徴']), 14) ??
-      topOf(doc.querySelector('.feature-grid'), 14) ??
-      920,
+      topOf(findHeadingByText(doc, ['商品の特徴']), SECTION_LEAD_PX) ??
+      topOf(doc.querySelector('.feature-grid'), SECTION_LEAD_PX) ??
+      878,
     compare:
-      topOf(findHeadingByText(doc, ['競合商品との比較']), 14) ??
-      topOf(doc.querySelector('.competitor-cards'), 14) ??
-      1900,
+      topOf(findHeadingByText(doc, ['競合商品との比較']), SECTION_LEAD_PX) ??
+      topOf(doc.querySelector('.competitor-cards'), SECTION_LEAD_PX) ??
+      1858,
     summary:
-      topOf(findHeadingByText(doc, ['まとめ']), 14) ?? 0,
+      topOf(findHeadingByText(doc, ['まとめ']), SECTION_LEAD_PX) ?? 0,
   };
 };
 
@@ -108,11 +124,11 @@ export const resolveTurnScrollY = (
   }
   const fallback: Record<TalkSiteSection, number> = {
     hero: 0,
-    plus: 220,
-    minus: 580,
-    reviews: 1350,
-    features: 920,
-    compare: 1900,
+    plus: 182,
+    minus: 524,
+    reviews: 1308,
+    features: 878,
+    compare: 1858,
     summary: 0,
   };
   return fallback[section];
@@ -130,13 +146,26 @@ const computeMonotonicScrollPlan = (
 ): Array<{startY: number; targetY: number; driftPx: number; endY: number}> => {
   const plan: Array<{startY: number; targetY: number; driftPx: number; endY: number}> = [];
   let cursorY = 0;
+  let prevSection: TalkSiteSection | null = null;
+  let sectionAnchorY = 0;
   for (let i = 0; i < dialogue.length; i++) {
     const rawTarget = resolveTurnScrollY(dialogue[i], i, dialogue.length, offsets);
+    const section = inferSection(dialogue[i], i, dialogue.length);
+    if (section !== prevSection) {
+      // New section run: anchor the drift cap at this section's arrival Y
+      // (SECTION_LEAD_PX above the section top) so cumulative drift can
+      // never push the section top off screen, however many turns follow.
+      sectionAnchorY = rawTarget;
+      prevSection = section;
+    }
     const startY = i === 0 ? rawTarget : cursorY;
     const targetY = Math.max(startY, rawTarget);
-    const driftPx = i === 0 ? 12 : 24;
-    const endY = targetY + driftPx;
-    plan.push({startY, targetY, driftPx, endY});
+    const wantedDriftPx = i === 0 ? 8 : DRIFT_PX_PER_TURN;
+    const endY = Math.max(
+      targetY,
+      Math.min(targetY + wantedDriftPx, sectionAnchorY + MAX_SECTION_DRIFT_PX),
+    );
+    plan.push({startY, targetY, driftPx: endY - targetY, endY});
     cursorY = endY;
   }
   return plan;
@@ -149,10 +178,10 @@ const formatDisplayUrl = (siteUrl?: string): string => {
 
 const pickCompactBubbleFontSize = (text: string): number => {
   const len = text.trim().length;
-  if (len <= 24) return 38;
-  if (len <= 36) return 34;
-  if (len <= 50) return 30;
-  return 27;
+  if (len <= 24) return 47;
+  if (len <= 36) return 43;
+  if (len <= 50) return 38;
+  return 34;
 };
 
 /**
@@ -208,8 +237,8 @@ export const SiteWalkthroughStage: React.FC<{
   const turnScroll = scrollPlan[turnIndex] ?? {
     startY: 0,
     targetY: 0,
-    driftPx: 24,
-    endY: 24,
+    driftPx: DRIFT_PX_PER_TURN,
+    endY: DRIFT_PX_PER_TURN,
   };
 
   const scrollSpring = isStill
@@ -305,9 +334,9 @@ export const SiteWalkthroughStage: React.FC<{
       style={{
         position: 'absolute',
         left: 36,
-        top: 224,
+        top: 216,
         width: 1008, // Full width x=36..1044 for the upper half!
-        height: 1316, // y=224..1540 (14px clean gap below ProgressSteps y=152..210)
+        height: 1344, // y=216..1560 (just above IG bottom caption zone y>=1560)
         fontFamily: FONT_FAMILY,
       }}
     >
@@ -390,7 +419,7 @@ export const SiteWalkthroughStage: React.FC<{
           position: 'relative',
           marginTop: 12,
           width: '100%',
-          height: 766,
+          height: 692,
           borderRadius: 28,
           border: `6px solid ${NAVY}`,
           backgroundColor: '#0F172A',
@@ -472,7 +501,7 @@ export const SiteWalkthroughStage: React.FC<{
                 left: 0,
                 top: 0,
                 width: 498, // 498 * 2 = 996px exact fit inside 1008 - 12px border
-                height: 353, // 353 * 2 = 706px exact viewport height
+                height: 316, // 316 * 2 = 632px exact viewport height (692 frame - 48 chrome - 12 border)
                 border: 'none',
                 pointerEvents: 'none',
                 transformOrigin: 'top left',
@@ -541,9 +570,9 @@ export const SiteWalkthroughStage: React.FC<{
       <div
         style={{
           position: 'relative',
-          marginTop: 16,
+          marginTop: 14,
           width: 856,
-          height: 404,
+          height: 502,
           display: 'flex',
           alignItems: 'flex-end',
           gap: 18,
@@ -552,18 +581,20 @@ export const SiteWalkthroughStage: React.FC<{
         {/* Left: Compact Pochi Presenter Card + ON AIR Wave */}
         <div
           style={{
-            width: 224,
+            // Listener turn: Pochi steps back (narrower column -> bubble widens)
+            width: isPochi ? 252 : 148,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            justifyContent: 'flex-end',
             gap: 10,
             flexShrink: 0,
           }}
         >
           <div
             style={{
-              width: 224,
-              height: 264,
+              width: isPochi ? 252 : 148,
+              height: isPochi ? 368 : 216,
               borderRadius: 28,
               backgroundColor: POCHI_CARD_BG,
               border: `7px solid ${isPochi ? NAVY : '#64748B'}`,
@@ -574,8 +605,9 @@ export const SiteWalkthroughStage: React.FC<{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              transform: `translateY(${talkBounce}px) rotate(${talkTilt}deg) scale(${isPochi ? 1.03 : 0.96})`,
-              opacity: isPochi ? 1 : 0.88,
+              transform: `translateY(${talkBounce}px) rotate(${talkTilt}deg) scale(${isPochi ? 1.03 : 0.92})`,
+              opacity: isPochi ? 1 : 0.55,
+              filter: isPochi ? undefined : 'saturate(0.35)',
             }}
           >
             <Img
@@ -635,9 +667,9 @@ export const SiteWalkthroughStage: React.FC<{
               style={{
                 backgroundColor: isPochi ? NAVY : LISTENER_CHIP_BG,
                 color: isPochi ? YELLOW : WHITE,
-                fontSize: 24,
+                fontSize: 28,
                 fontWeight: 800,
-                padding: '5px 20px',
+                padding: '7px 24px',
                 borderRadius: 999,
                 border: `4px solid ${WHITE}`,
                 boxShadow: '0 6px 14px rgba(0,0,0,0.2)',
@@ -653,9 +685,9 @@ export const SiteWalkthroughStage: React.FC<{
               backgroundColor: isPochi ? POCHI_BUBBLE_BG : LISTENER_BUBBLE_BG,
               border: `7px solid ${isPochi ? NAVY : LISTENER_CHIP_BG}`,
               borderRadius: 28,
-              padding: '26px 24px 22px',
+              padding: '32px 30px 28px',
               boxShadow: '0 16px 34px rgba(23,43,74,0.26)',
-              minHeight: 196,
+              minHeight: 300,
               display: 'flex',
               alignItems: 'center',
             }}

@@ -70,10 +70,10 @@ const pickHeadlineFontSize = (text: string): number => {
 
 const pickBubbleFontSize = (text: string): number => {
   const len = text.trim().length;
-  if (len <= 24) return 44;
-  if (len <= 38) return 40;
-  if (len <= 52) return 36;
-  return 32;
+  if (len <= 24) return 52;
+  if (len <= 38) return 47;
+  if (len <= 52) return 42;
+  return 37;
 };
 
 /**
@@ -708,7 +708,7 @@ const TalkCharacterAndBubble: React.FC<{
             borderRadius: 32,
             padding: '28px 30px 24px',
             boxShadow: '0 16px 36px rgba(23,43,74,0.25)',
-            minHeight: 168,
+            minHeight: 220,
             display: 'flex',
             alignItems: 'center',
           }}
@@ -792,8 +792,10 @@ const TalkCharacterAndBubble: React.FC<{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transform: `translateY(${talkBounce}px) rotate(${talkTilt}deg) scale(${isPochi ? 1.03 : 0.96})`,
-            opacity: isPochi ? 1 : 0.86,
+            transform: `translateY(${talkBounce}px) rotate(${talkTilt}deg) scale(${isPochi ? 1.03 : 0.72})`,
+            transformOrigin: 'bottom left',
+            opacity: isPochi ? 1 : 0.55,
+            filter: isPochi ? undefined : 'saturate(0.35)',
           }}
         >
           <Img
@@ -1111,6 +1113,45 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
           <Audio src={staticFile(props.ctaAudio)} volume={NARRATION_VOLUME} />
         </Sequence>
       ) : null}
+
+      {/* Decorative footer band in the IG bottom-caption zone (y=1580..1920).
+          Non-critical branding only: IG caption/buttons overlay this area, so
+          nothing essential is placed here; it just fills the empty stripes. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 1580,
+          height: 340,
+          backgroundColor: NAVY,
+          borderTop: `8px solid ${GOLD}`,
+          fontFamily: FONT_FAMILY,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
+          paddingTop: 34,
+          gap: 16,
+        }}
+      >
+        <div style={{color: GOLD, fontSize: 40, fontWeight: 800, letterSpacing: '0.04em'}}>
+          {SITE_NAME}
+        </div>
+        <div
+          style={{
+            backgroundColor: RED,
+            color: WHITE,
+            fontSize: 32,
+            fontWeight: 800,
+            padding: '10px 34px',
+            borderRadius: 999,
+            border: `4px solid ${WHITE}`,
+          }}
+        >
+          平日18時 Amazon商品を採点中・フォローしてね
+        </div>
+      </div>
 
       <Bgm src={props.bgm} />
       <ShineSweep />

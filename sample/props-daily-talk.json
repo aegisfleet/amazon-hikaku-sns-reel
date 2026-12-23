@@ -7,7 +7,6 @@
   "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
   "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
   "hookBadge": "独自採点92点・食洗機OK",
-  "listenerName": "聞き手",
   "dialogue": [
     {
       "speaker": "pochi",
@@ -16,33 +15,40 @@
       "siteSection": "hero"
     },
     {
-      "speaker": "listener",
-      "text": "92点ってすごいですね！具体的にどこがそんなに高評価なんですか？",
-      "boardTitle": "高評価の理由をチェック",
-      "boardValue": "プラス評価の内訳",
-      "pose": "search",
-      "siteSection": "plus"
-    },
-    {
       "speaker": "pochi",
-      "text": "プラス評価の筆頭はパッキン一体型！外さずそのまま食洗機OKで、しかも約190gの超軽量なんです！",
-      "boardTitle": "＋5点 らくらくキャップ＆超軽量",
-      "boardValue": "食洗機OK × 約190g",
+      "text": "すごいんです！パッキン一体型で、外さずそのまま食洗機に入れられるんです！",
+      "boardTitle": "＋5点 らくらくキャップ",
+      "boardValue": "食洗機OK",
       "pose": "point",
       "tone": "emphasis",
       "siteSection": "plus"
     },
     {
-      "speaker": "listener",
-      "text": "逆にマイナス評価とか、気になるところはないんですか？",
-      "boardTitle": "購入前に知りたい弱点",
-      "boardValue": "マイナス評価をチェック",
+      "speaker": "pochi",
+      "text": "しかも約190g！500ml入って、スマホ並みの軽さです！",
+      "boardTitle": "＋5点 超軽量",
+      "boardValue": "約190g",
+      "pose": "point",
+      "tone": "emphasis",
+      "siteSection": "plus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "朝入れたお茶が、昼休みまでずーっと温かいんです！",
+      "pose": "point",
+      "siteSection": "plus"
+    },
+    {
+      "speaker": "pochi",
+      "text": "待って待って！良いところばかりじゃないんです！注意点もちゃんと見ましょう！",
+      "boardTitle": "マイナス評価をチェック",
+      "boardValue": "購入前に知りたい弱点",
       "pose": "search",
       "siteSection": "minus"
     },
     {
       "speaker": "pochi",
-      "text": "減点ポイントはここ！スクリュー式なので片手のワンタッチ開閉は非対応で、パッキン劣化時はせんごとの交換になります。",
+      "text": "減点はここ。スクリュー式なので片手ワンタッチ開閉は非対応で、パッキン劣化時はせんごとの交換になります。",
       "boardTitle": "−1点 ここは事前に確認",
       "boardValue": "片手開閉は非対応",
       "pose": "check",
@@ -51,7 +57,14 @@
     },
     {
       "speaker": "pochi",
-      "text": "実際に使った人の感想でも「軽くて洗うのが劇的にラク」と高評価が多数！詳しい比較表はプロフィールのリンクからチェックしてね！",
+      "text": "それでも92点！使った人の感想でも「軽くて洗うのが劇的にラク」が多数です！",
+      "pose": "check",
+      "tone": "score",
+      "siteSection": "reviews"
+    },
+    {
+      "speaker": "pochi",
+      "text": "詳しい比較表はプロフィールのリンクからチェックしてね！",
       "pose": "check",
       "tone": "score",
       "siteSection": "reviews"
