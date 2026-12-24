@@ -155,6 +155,20 @@ export type TalkTurn = {
   siteScrollY?: number;
   /** Optional short status badge shown on the browser header bar (e.g. "採点内訳をチェック") */
   siteLabel?: string;
+  /**
+   * Optional big center-screen popup text for this turn (2026-12-24 trial).
+   * Shown for ~1.2s at the turn start with a spring pop, then shrinks/fades.
+   * Set only on climax turns (hook score, key plus point, first minus,
+   * closing CTA) — 3-4 per reel. Omit = no popup; existing renders unchanged.
+   */
+  popup?: string;
+  /**
+   * Optional marker-line sweep across the popup text (2026-12-24 trial,
+   * "保存して！" hook popup): a gold highlighter stroke is drawn left to
+   * right over the lower half of the popup text shortly after it pops in.
+   * Only meaningful together with `popup`. Omit = plain popup.
+   */
+  popupMarker?: boolean;
 };
 
 export type DailyTalkTiming = {
@@ -181,6 +195,12 @@ export type DailyTalkReelProps = {
   dialogue: TalkTurn[];
   /** Optional two-choice comment question shown on the climax card */
   question?: string;
+  /**
+   * Telop motion effects trial (2026-12-24): score count-up on hook/score
+   * turns, short horizontal shake on the first minus turn, shine sweep on
+   * the closing CTA bubble. Default off; existing renders are unchanged.
+   */
+  telopEffects?: boolean;
   /** Optional closing CTA text */
   ctaText?: string;
   /** Optional extra closing audio after the final dialogue turn */

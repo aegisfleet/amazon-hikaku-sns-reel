@@ -337,6 +337,77 @@ export const SiteWalkthroughStage: React.FC<{
   const talkTilt =
     isStill || !isPochi ? (isPochi ? 0 : -2) : Math.sin(localFrame * 0.25) * 2;
 
+  // Telop motion effects (2026-12-24 trial, props.telopEffects opt-in):
+  // 1) score count-up on hook/score turns, 2) short shake on the first
+  // minus turn, 3) shine sweep across the closing CTA bubble.
+  const fx = Boolean(props.telopEffects) && !isStill;
+  const countProgress =
+    fx && (isHook || isScore)
+      ? interpolate(localFrame, [4, 34], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        })
+      : 1;
+  const easedCount = 1 - Math.pow(1 - countProgress, 3);
+  const displayScore = Math.round(props.score * easedCount);
+  const isFirstMinus =
+    section === 'minus' &&
+    !props.dialogue
+      .slice(0, turnIndex)
+      .some((t) => t.siteSection === 'minus' || t.siteSection === 'cons');
+  const shakeX =
+    fx && isFirstMinus && localFrame < 16
+      ? Math.sin(localFrame * 2.4) * 10 * (1 - localFrame / 16)
+      : 0;
+  const shineProgress =
+    fx && isScore
+      ? interpolate(localFrame, [10, 40], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        })
+      : -1;
+
+  // Center-screen big-text popup (2026-12-24 trial, turn.popup opt-in):
+  // springs in at the turn start, holds briefly, then shrinks/fades so the
+  // site screen and bubble are covered for ~1.2s at most.
+  const popupText = !isStill ? turn.popup?.trim() : undefined;
+  const popupIn = popupText
+    ? spring({
+        frame: Math.max(0, localFrame - 4),
+        fps,
+        config: {damping: 10, stiffness: 260},
+        durationInFrames: 16,
+      })
+    : 0;
+  const popupOut = popupText
+    ? interpolate(localFrame, [34, 44], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    : 1;
+  const popupScale =
+    interpolate(popupIn, [0, 1], [0.3, 1]) * interpolate(popupOut, [0, 1], [1, 0.65]);
+  const popupOpacity = Math.min(1, popupIn * 1.6) * (1 - popupOut);
+  // Marker-line sweep for the hook "保存して！" popup (2026-12-24 trial):
+  // gold highlighter stroke drawn left to right after the pop-in settles,
+  // completing before the popup starts fading out (frame 34).
+  const popupMarker = Boolean(popupText && turn.popupMarker);
+  const markerProgress = popupMarker
+    ? interpolate(localFrame, [12, 28], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    : 0;
+  const popupColors = popupMarker
+    ? {bg: NAVY, fg: WHITE}
+    : section === 'minus' || section === 'cons' || section === 'caution'
+      ? {bg: RED, fg: WHITE}
+      : isScore
+        ? {bg: GOLD, fg: NAVY}
+        : isHook
+          ? {bg: RED, fg: WHITE}
+          : {bg: NAVY, fg: YELLOW};
+
   const text = turn.text.trim();
   const revealRatio = isStill
     ? 1
@@ -423,7 +494,7 @@ export const SiteWalkthroughStage: React.FC<{
               textOverflow: 'ellipsis',
             }}
           >
-            {props.category} ｜ 独自採点 {props.score}点
+            {props.category} ｜ 独自採点 {displayScore}点
           </span>
         </div>
 
@@ -445,7 +516,7 @@ export const SiteWalkthroughStage: React.FC<{
           {isHook
             ? hookHeadline
             : isScore
-              ? `総合 ${props.score}点！ 参考価格 ¥${props.price}（調査時点）`
+              ? `総合 ${displayScore}点！ 参考価格 ¥${props.price}（調査時点）`
               : turn.boardValue
                 ? `${turn.boardTitle ? `${turn.boardTitle}：` : ''}${turn.boardValue}`
                 : turn.boardTitle || props.name1}
@@ -576,7 +647,7 @@ export const SiteWalkthroughStage: React.FC<{
                   opacity: Math.min(1, badgeSlam * 1.4),
                 }}
               >
-                <Starburst score={props.score} rOut={108} style={{left: 0, top: 0}} />
+                <Starburst score={displayScore} rOut={108} style={{left: 0, top: 0}} />
               </div>
               {props.question ? (
                 <div
@@ -689,6 +760,7 @@ export const SiteWalkthroughStage: React.FC<{
             height: '100%',
             paddingBottom: 14,
             boxSizing: 'border-box',
+            transform: shakeX !== 0 ? `translateX(${shakeX.toFixed(2)}px)` : undefined,
           }}
         >
           <div
@@ -753,6 +825,31 @@ export const SiteWalkthroughStage: React.FC<{
               </span>
             </div>
 
+            {shineProgress >= 0 && shineProgress < 1 ? (
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: 28,
+                  overflow: 'hidden',
+                  pointerEvents: 'none',
+                }}
+              >
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: -80,
+                    bottom: -80,
+                    left: 0,
+                    width: 170,
+                    transform: `translateX(${interpolate(shineProgress, [0, 1], [-220, 760])}px) rotate(18deg)`,
+                    background:
+                      'linear-gradient(90deg, rgba(255,190,0,0), rgba(255,190,0,0.5), rgba(255,255,255,0.65), rgba(255,190,0,0))',
+                  }}
+                />
+              </div>
+            ) : null}
+
             {isPochi ? (
               <svg
                 width={26}
@@ -781,6 +878,61 @@ export const SiteWalkthroughStage: React.FC<{
           </div>
         </div>
       </div>
+
+      {/* 4. Center-screen big-text popup (turn.popup, ~1.2s at turn start) */}
+      {popupText && popupOpacity > 0.01 ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 470,
+            display: 'flex',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+            zIndex: 10,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: popupColors.bg,
+              color: popupColors.fg,
+              fontSize: popupText.length <= 6 ? 128 : popupText.length <= 9 ? 104 : 84,
+              fontWeight: 900,
+              lineHeight: 1.15,
+              padding: '26px 56px',
+              borderRadius: 36,
+              border: `8px solid ${WHITE}`,
+              boxShadow: '0 24px 56px rgba(15,23,42,0.5)',
+              whiteSpace: 'nowrap',
+              transform: `scale(${popupScale}) rotate(-3deg)`,
+              opacity: popupOpacity,
+            }}
+          >
+            {popupMarker ? (
+              <span style={{position: 'relative', display: 'inline-block'}}>
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: '-0.06em',
+                    bottom: '0.04em',
+                    width: `calc(${(markerProgress * 100).toFixed(1)}% + 0.12em)`,
+                    height: '0.44em',
+                    backgroundColor: GOLD,
+                    opacity: 0.92,
+                    borderRadius: '0.08em',
+                    transform: 'skewX(-8deg)',
+                    zIndex: 0,
+                  }}
+                />
+                <span style={{position: 'relative', zIndex: 1}}>{popupText}</span>
+              </span>
+            ) : (
+              popupText
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

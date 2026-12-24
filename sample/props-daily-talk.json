@@ -7,12 +7,15 @@
   "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
   "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
   "hookBadge": "独自採点92点・食洗機OK",
+  "telopEffects": true,
   "dialogue": [
     {
       "speaker": "pochi",
       "text": "今日はタイガー魔法瓶のスクリューマグ500mlの紹介です！独自採点はなんと92点！",
       "pose": "point",
-      "siteSection": "hero"
+      "siteSection": "hero",
+      "popup": "保存して！",
+      "popupMarker": true
     },
     {
       "speaker": "pochi",
@@ -30,7 +33,8 @@
       "boardValue": "約190g",
       "pose": "point",
       "tone": "emphasis",
-      "siteSection": "plus"
+      "siteSection": "plus",
+      "popup": "約190g！"
     },
     {
       "speaker": "pochi",
@@ -38,7 +42,8 @@
       "boardTitle": "マイナス評価をチェック",
       "boardValue": "購入前に知りたい弱点",
       "pose": "search",
-      "siteSection": "minus"
+      "siteSection": "minus",
+      "popup": "待って待って！"
     },
     {
       "speaker": "pochi",
@@ -73,7 +78,8 @@
       "text": "それでも92点！詳しい比較表はプロフィールのリンクからチェックしてね！",
       "pose": "check",
       "tone": "score",
-      "siteSection": "reviews"
+      "siteSection": "reviews",
+      "popup": "チェックしてね！"
     }
   ],
   "question": "水筒は「軽さ重視」？「洗いやすさ重視」？コメントで教えて！",

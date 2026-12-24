@@ -118,6 +118,10 @@
 - **役割・音声設定**:
   - ポち単独（解説・男性）: `avocado_v2:qvd_00052` / speed `115`（黄色吹き出し＋ポーズ自動切替）。感嘆・呼びかけ入りのハイテンション台本にする。`dialogue[]` は全ターン `speaker: "pochi"` とし、`listenerName` は省略する（女性聞き手ターンは使わない。2026-12-23確定）
   - ターンごとに別々の音声ファイルを生成し、`dialogue[i].audio` に渡す（`scripts/render.mjs` が `ffprobe` で実尺計測してフレーム数を自動計算）
+- **テロップ演出・ポップアップ（2026-12-24導入）**: 画面の動きを増やすため、次の演出を常時入れる（試作 talk-repro8〜10 で確認し運営者が採用）。
+  - props に `telopEffects: true` を常時入れる。導入・締め（`tone: "score"`）ターンで上部バナー／スターバーストのスコアが0から数え上がり、minus入りの吹き出しが冒頭約0.5秒横に震え、締めCTAの吹き出しに金色の光が走る。サイト画面内のスコア表示は実データのためカウントアップ対象外（最初から実スコアが見えている点は許容する）
+  - 山場ポップアップを計4箇所、ターン単位の `popup` フィールドで指定する（画面中央に特大文字が弾んで出て約1.2秒で消える）。標準は冒頭「保存して！」（`popup: "保存して！"`＋`popupMarker: true` で金色マーカー線が引かれる）、plusの最強キーワード1つ（10字以内目安。例「最大48時間！」）、minus入り「待って待って！」、締め「チェックしてね！」。毎ターンには付けない。冒頭ポップアップにスコア数字は入れない（画面上に既出で重複するため。2026-12-24運営者指示）
+  - 価格はポップアップ文言にも入れない
 - **厳守事項**:
   - セリフに価格・価格帯を入れない（価格はサイト画面・上部バナー・キャプションのみ）
   - 尺の上限は設けない（2026-12-23運営者指示。長くなっても問題ない。意味のある内容を削らない）
@@ -202,16 +206,17 @@
   "price": "2,680",
   "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
   "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
+  "telopEffects": true,
   "dialogue": [
-    {"speaker": "pochi", "text": "今日はタイガー魔法瓶のスクリューマグ500mlの紹介です！独自採点はなんと92点！", "audio": "/abs/path/turn0.wav", "pose": "point", "siteSection": "hero"},
+    {"speaker": "pochi", "text": "今日はタイガー魔法瓶のスクリューマグ500mlの紹介です！独自採点はなんと92点！", "audio": "/abs/path/turn0.wav", "pose": "point", "siteSection": "hero", "popup": "保存して！", "popupMarker": true},
     {"speaker": "pochi", "text": "すごいんです！パッキン一体型で、外さずそのまま食洗機に入れられるんです！", "audio": "/abs/path/turn1.wav", "pose": "point", "siteSection": "plus"},
-    {"speaker": "pochi", "text": "しかも約190g！500ml入って、スマホ並みの軽さです！", "audio": "/abs/path/turn2.wav", "pose": "point", "siteSection": "plus"},
-    {"speaker": "pochi", "text": "待って待って！良いところばかりじゃないんです！注意点もちゃんと見ましょう！", "audio": "/abs/path/turn3.wav", "pose": "check", "siteSection": "minus"},
+    {"speaker": "pochi", "text": "しかも約190g！500ml入って、スマホ並みの軽さです！", "audio": "/abs/path/turn2.wav", "pose": "point", "siteSection": "plus", "popup": "約190g！"},
+    {"speaker": "pochi", "text": "待って待って！良いところばかりじゃないんです！注意点もちゃんと見ましょう！", "audio": "/abs/path/turn3.wav", "pose": "check", "siteSection": "minus", "popup": "待って待って！"},
     {"speaker": "pochi", "text": "減点はここ。スクリュー式なので、片手ワンタッチ開閉は非対応なんです。", "audio": "/abs/path/turn4.wav", "pose": "check", "tone": "caution", "siteSection": "minus"},
     {"speaker": "pochi", "text": "こんな方におすすめ！毎日の通勤やオフィスで、温かい飲み物を持ち歩きたい人です！", "audio": "/abs/path/turn5.wav", "pose": "point", "siteSection": "recommended"},
     {"speaker": "pochi", "text": "購入時の注意点！パッキンが劣化したら、せんごとの交換になります。", "audio": "/abs/path/turn6.wav", "pose": "check", "tone": "caution", "siteSection": "caution"},
     {"speaker": "pochi", "text": "購入者の声でも「軽くて洗うのが劇的にラク」が多数です！", "audio": "/abs/path/turn7.wav", "pose": "check", "siteSection": "reviews"},
-    {"speaker": "pochi", "text": "それでも92点！詳しい比較表はプロフィールのリンクからチェックしてね！", "audio": "/abs/path/turn8.wav", "pose": "check", "tone": "score", "siteSection": "reviews"}
+    {"speaker": "pochi", "text": "それでも92点！詳しい比較表はプロフィールのリンクからチェックしてね！", "audio": "/abs/path/turn8.wav", "pose": "check", "tone": "score", "siteSection": "reviews", "popup": "チェックしてね！"}
   ],
   "question": "水筒は「軽さ重視」？「洗いやすさ重視」？コメントで教えて！",
   "bgm": "bgm-theme.mp3"
@@ -220,6 +225,7 @@
 
 - `siteUrl` を渡すと `scripts/render.mjs` が `scripts/sanitize-site.mjs` を自動実行し、全 `<img>` 除去済みの HTML/CSS をステージングする（`siteUrl` 省略時はデータボード形式にフォールバック）
 - `siteSection` の指定可能値: `"hero"` / `"plus"` / `"minus"` / `"recommended"` / `"caution"` / `"reviews"` / `"features"` / `"compare"` / `"summary"` / `"pros"` / `"cons"` / `"cospa"`（実DOM座標を自動計測し、常に下方向のみへ滑らかにスクロール。日次標準構成は §5.2 の `hero` → `plus` → `minus` → `recommended` → `caution` → `reviews`）
+- `telopEffects: true` を常時入れる（導入・締めのスコアカウントアップ、minus入りの吹き出し揺れ、締めCTAの光）。山場ポップアップはターン単位の `popup`（文言）で指定し、冒頭は `popup: "保存して！"`＋`popupMarker: true`（マーカー線付き）を標準とする。詳細は §5.2「テロップ演出・ポップアップ」
 - Instagram 実測レイアウト: 上半分（`y=224..1118`）は右端までフル幅（幅 `1008px`）、下半分トーク領域（`y=1134..1540`）は左寄せ（幅 `856px`）で右下アイコンと下部キャプションを回避
 
 日次・従来形式（DailyReel / DailyCover）:
