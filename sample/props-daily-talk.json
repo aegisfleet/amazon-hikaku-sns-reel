@@ -25,17 +25,11 @@
     },
     {
       "speaker": "pochi",
-      "text": "しかも約190g！500ml入って、スマホ並みの軽さです！",
+      "text": "しかも約190g！500ml入って、スマホ並みの軽さです！朝入れたお茶が昼休みまで温かいんです！",
       "boardTitle": "＋5点 超軽量",
       "boardValue": "約190g",
       "pose": "point",
       "tone": "emphasis",
-      "siteSection": "plus"
-    },
-    {
-      "speaker": "pochi",
-      "text": "朝入れたお茶が、昼休みまでずーっと温かいんです！",
-      "pose": "point",
       "siteSection": "plus"
     },
     {
@@ -48,7 +42,7 @@
     },
     {
       "speaker": "pochi",
-      "text": "減点はここ。スクリュー式なので片手ワンタッチ開閉は非対応で、パッキン劣化時はせんごとの交換になります。",
+      "text": "減点はここ。スクリュー式なので、片手ワンタッチ開閉は非対応なんです。",
       "boardTitle": "−1点 ここは事前に確認",
       "boardValue": "片手開閉は非対応",
       "pose": "check",
@@ -57,14 +51,26 @@
     },
     {
       "speaker": "pochi",
-      "text": "それでも92点！使った人の感想でも「軽くて洗うのが劇的にラク」が多数です！",
+      "text": "こんな方におすすめ！毎日の通勤やオフィスで、温かい飲み物を持ち歩きたい人です！",
+      "pose": "point",
+      "siteSection": "recommended"
+    },
+    {
+      "speaker": "pochi",
+      "text": "購入時の注意点！パッキンが劣化したら、せんごとの交換になります。",
       "pose": "check",
-      "tone": "score",
+      "tone": "caution",
+      "siteSection": "caution"
+    },
+    {
+      "speaker": "pochi",
+      "text": "購入者の声でも「軽くて洗うのが劇的にラク」が多数です！",
+      "pose": "check",
       "siteSection": "reviews"
     },
     {
       "speaker": "pochi",
-      "text": "詳しい比較表はプロフィールのリンクからチェックしてね！",
+      "text": "それでも92点！詳しい比較表はプロフィールのリンクからチェックしてね！",
       "pose": "check",
       "tone": "score",
       "siteSection": "reviews"

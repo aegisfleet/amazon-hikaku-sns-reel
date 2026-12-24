@@ -914,15 +914,42 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
     ? turnRanges.find((r) => r.turn.tone === 'score')
     : turnRanges[turnRanges.length - 1];
 
-  // Progress steps (4 acts: フック / 検証 / 注意点or特徴 / スコア)
-  const steps = props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア'];
-  let activeStep = 0;
-  if (frame >= closingFrom || (scoreTurnRange && frame >= scoreTurnRange.from && hasExplicitScoreTurn)) {
-    activeStep = 3;
-  } else if (turnRanges.length > 2 && frame >= turnRanges[Math.floor(turnRanges.length / 2)].from) {
-    activeStep = 2;
-  } else if (turnRanges.length > 1 && frame >= turnRanges[1].from) {
-    activeStep = 1;
+  // Progress steps follow the page-order section flow (2026-12-24 prototype):
+  // 紹介 -> 良い点 -> 悪い点 -> おすすめ -> 注意点 -> 購入者の声 (hero-card order). Active step is derived
+  // from the current turn's siteSection so it stays in sync with scrolling.
+  const steps = props.siteHtmlPath
+    ? ['紹介', '良い点', '悪い点', 'おすすめ', '注意点', '購入者の声']
+    : ['注目', '徹底検証', 'ポイント', 'スコア'];
+  const stepBySection: Record<string, number> = {
+    hero: 0,
+    plus: 1,
+    pros: 1,
+    features: 1,
+    minus: 2,
+    cons: 2,
+    recommended: 3,
+    caution: 4,
+    reviews: 5,
+    compare: 5,
+    summary: 5,
+    cospa: 5,
+  };
+  const currentRange =
+    turnRanges.find((r) => frame >= r.from && frame < r.from + r.frames) ??
+    turnRanges[turnRanges.length - 1];
+  let activeStep = props.siteHtmlPath
+    ? (stepBySection[currentRange?.turn.siteSection ?? 'hero'] ?? 0)
+    : 0;
+  if (!props.siteHtmlPath) {
+    if (frame >= closingFrom || (scoreTurnRange && frame >= scoreTurnRange.from && hasExplicitScoreTurn)) {
+      activeStep = 3;
+    } else if (turnRanges.length > 2 && frame >= turnRanges[Math.floor(turnRanges.length / 2)].from) {
+      activeStep = 2;
+    } else if (turnRanges.length > 1 && frame >= turnRanges[1].from) {
+      activeStep = 1;
+    }
+  } else if (frame >= closingFrom) {
+    activeStep = steps.length - 1;
   }
 
   const shakeTriggers = [
@@ -1291,7 +1318,7 @@ export const SafeZoneDailyTalkHook: React.FC<DailyTalkReelProps> = (props) => {
           />
         </>
       )}
-      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={0} />
+      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '悪い点', 'おすすめ', '注意点', '購入者の声'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={0} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );
@@ -1334,7 +1361,7 @@ export const SafeZoneDailyTalkDialogue: React.FC<DailyTalkReelProps> = (props) =
           />
         </>
       )}
-      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={1} />
+      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '悪い点', 'おすすめ', '注意点', '購入者の声'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={1} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );
@@ -1373,7 +1400,7 @@ export const SafeZoneDailyTalkScore: React.FC<DailyTalkReelProps> = (props) => {
           />
         </>
       )}
-      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '注意点', '感想・総評'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={3} />
+      <ProgressSteps steps={props.siteHtmlPath ? ['紹介', '良い点', '悪い点', 'おすすめ', '注意点', '購入者の声'] : ['注目', '徹底検証', 'ポイント', 'スコア']} active={5} />
       <SafeZoneOverlay />
     </AnimatedStripeBackground>
   );

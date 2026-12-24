@@ -79,7 +79,7 @@ const measureSectionOffsets = (doc: Document, win: Window): SectionOffsets => {
       182,
     minus:
       topOf(doc.querySelector('.hero-score-minus'), SECTION_LEAD_PX) ??
-      topOf(doc.querySelector('.hero-eval-cons, .cons-card'), SECTION_LEAD_PX) ??
+      topOf(doc.querySelector('.cons-card'), SECTION_LEAD_PX) ??
       524,
     reviews:
       topOf(findHeadingByText(doc, ['購入者の声', 'ユーザーレビュー']), SECTION_LEAD_PX) ??
@@ -95,6 +95,30 @@ const measureSectionOffsets = (doc: Document, win: Window): SectionOffsets => {
       1858,
     summary:
       topOf(findHeadingByText(doc, ['まとめ']), SECTION_LEAD_PX) ?? 0,
+    // 2026-12-24 section-order prototype (user-proposed order): the hero card
+    // itself contains プラス値 -> マイナス値 -> こんな方におすすめ
+    // (.hero-eval-pros) -> 購入時の注意点 (.hero-eval-cons), and 購入者の声
+    // sits far below in ユーザーレビュー, so the narrative
+    // hero -> plus -> minus -> recommended -> caution -> reviews scrolls
+    // strictly top-to-bottom. pros/cons (ユーザーレビュー内の良い点/気になる点)
+    // are kept only for backward compatibility and are not used in this flow.
+    pros:
+      topOf(doc.getElementById('-良い点'), SECTION_LEAD_PX) ??
+      topOf(findHeadingByText(doc, ['良い点']), SECTION_LEAD_PX),
+    cons:
+      topOf(doc.getElementById('-気になる点'), SECTION_LEAD_PX) ??
+      topOf(findHeadingByText(doc, ['気になる点']), SECTION_LEAD_PX),
+    recommended:
+      topOf(doc.querySelector('.hero-eval-pros'), SECTION_LEAD_PX) ??
+      topOf(doc.getElementById('こんな方におすすめ'), SECTION_LEAD_PX) ??
+      topOf(findHeadingByText(doc, ['こんな方におすすめ']), SECTION_LEAD_PX),
+    caution:
+      topOf(doc.querySelector('.hero-eval-cons'), SECTION_LEAD_PX) ??
+      topOf(doc.getElementById('注意点'), SECTION_LEAD_PX) ??
+      topOf(findHeadingByText(doc, ['注意点']), SECTION_LEAD_PX),
+    cospa:
+      topOf(doc.getElementById('コスパ評価'), SECTION_LEAD_PX) ??
+      topOf(findHeadingByText(doc, ['コスパ評価']), SECTION_LEAD_PX),
   };
 };
 
@@ -130,6 +154,12 @@ export const resolveTurnScrollY = (
     features: 878,
     compare: 1858,
     summary: 0,
+    pros: 1500,
+    cons: 1750,
+    // Hero-card blocks sit between minus and reviews in visual order.
+    recommended: 800,
+    caution: 1000,
+    cospa: 3700,
   };
   return fallback[section];
 };
@@ -221,7 +251,11 @@ export const SiteWalkthroughStage: React.FC<{
   const isPochi = turn.speaker === 'pochi';
   const isHook = turnIndex === 0;
   const isScore = turn.tone === 'score';
-  const isCaution = turn.tone === 'caution' || turn.siteSection === 'minus';
+  const isCaution =
+    turn.tone === 'caution' ||
+    turn.siteSection === 'minus' ||
+    turn.siteSection === 'cons' ||
+    turn.siteSection === 'caution';
   const pose = pickPose(turn, turnIndex);
   const section = inferSection(turn, turnIndex, totalTurns);
 
@@ -321,6 +355,11 @@ export const SiteWalkthroughStage: React.FC<{
     features: '📦 商品の特徴',
     compare: '⚔️ ライバル比較',
     summary: '🎯 まとめ・総評',
+    pros: '👍 良いところ',
+    cons: '👎 悪いところ',
+    recommended: '🎯 こんな方におすすめ',
+    caution: '⚠️ 購入時の注意点',
+    cospa: '🎯 まとめ・コスパ評価',
   };
 
   const calloutLabel = turn.siteLabel?.trim() || sectionTagMap[section];

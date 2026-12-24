@@ -123,7 +123,12 @@ export type TalkSiteSection =
   | 'reviews'
   | 'features'
   | 'compare'
-  | 'summary';
+  | 'summary'
+  | 'pros'
+  | 'cons'
+  | 'recommended'
+  | 'caution'
+  | 'cospa';
 
 export type TalkTurn = {
   /** 'pochi' (male host, yellow bubble) or 'listener' (female questioner, pink bubble) */
