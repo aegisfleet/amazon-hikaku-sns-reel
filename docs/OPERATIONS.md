@@ -113,7 +113,7 @@
   4. **こんな方におすすめ（`siteSection: "recommended"`、1ターン）**: ヒーローカード内の「こんな方におすすめ」（`.hero-eval-pros`）を紹介する
   5. **購入時の注意点（`siteSection: "caution"`、1ターン）**: ヒーローカード内の「購入時の注意点」（`.hero-eval-cons`）を紹介する。cautionは購入前に確認すべき条件（対応規格・付属品・サイズ・防水の範囲等）を担い、minusと同じ事実を繰り返さない。重ならない内容がない場合はcautionターンを省略してよい
   6. **購入者の声（`siteSection: "reviews"`、1ターン）**: 実際に使った人の感想（`🗣️ 購入者の声`）を紹介する
-  7. **締めCTA（`siteSection: "reviews"`, `tone: "score"`、1ターン）**: 画面は購入者の声の位置のまま、スコアスターバースト＋二択質問ピル（任意）＋プロフィールリンク誘導で締める
+  7. **締めCTA（`siteSection: "reviews"`, `tone: "score"`、1ターン）**: 画面は購入者の声の位置のまま、スコアスターバースト＋二択質問ピル（任意）＋プロフィールリンク誘導で締める。**締めCTAターンではスコアを繰り返さない**（「それでも○点！」型の言い回しは禁止。2026-12-25運営者指示。スコアは導入で提示済みで、購入時の注意点・購入者の声を挟んだ後に「それでも○点」と言うと受け手が曖昧で流れが不自然になるため）。締めは購入者の声の総括か、比較表への誘導＋フォロー誘導のみにする（例:「詳しい比較表はプロフィールのリンクからチェックしてね！」）
   - 実ページに該当ブロックがない商品では、その区間のターンを省略する（順序を入れ替えて補わない）。進行ステップは6段階（紹介→良い点→悪い点→おすすめ→注意点→購入者の声）で現在の区間と同期させる
 - **役割・音声設定**:
   - ポち単独（解説・男性）: `avocado_v2:qvd_00052` / speed `115`（黄色吹き出し＋ポーズ自動切替）。感嘆・呼びかけ入りのハイテンション台本にする。`dialogue[]` は全ターン `speaker: "pochi"` とし、`listenerName` は省略する（女性聞き手ターンは使わない。2026-12-23確定）
@@ -216,7 +216,7 @@
     {"speaker": "pochi", "text": "こんな方におすすめ！毎日の通勤やオフィスで、温かい飲み物を持ち歩きたい人です！", "audio": "/abs/path/turn5.wav", "pose": "point", "siteSection": "recommended"},
     {"speaker": "pochi", "text": "購入時の注意点！パッキンが劣化したら、せんごとの交換になります。", "audio": "/abs/path/turn6.wav", "pose": "check", "tone": "caution", "siteSection": "caution"},
     {"speaker": "pochi", "text": "購入者の声でも「軽くて洗うのが劇的にラク」が多数です！", "audio": "/abs/path/turn7.wav", "pose": "check", "siteSection": "reviews"},
-    {"speaker": "pochi", "text": "それでも92点！詳しい比較表はプロフィールのリンクからチェックしてね！", "audio": "/abs/path/turn8.wav", "pose": "check", "tone": "score", "siteSection": "reviews", "popup": "チェックしてね！"}
+    {"speaker": "pochi", "text": "詳しい比較表はプロフィールのリンクからチェックしてね！", "audio": "/abs/path/turn8.wav", "pose": "check", "tone": "score", "siteSection": "reviews", "popup": "チェックしてね！"}
   ],
   "question": "水筒は「軽さ重視」？「洗いやすさ重視」？コメントで教えて！",
   "bgm": "bgm-theme.mp3"
