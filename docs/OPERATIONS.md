@@ -122,6 +122,9 @@
   - props に `telopEffects: true` を常時入れる。導入・締め（`tone: "score"`）ターンで上部バナー／スターバーストのスコアが0から数え上がり、minus入りの吹き出しが冒頭約0.5秒横に震え、締めCTAの吹き出しに金色の光が走る。サイト画面内のスコア表示は実データのためカウントアップ対象外（最初から実スコアが見えている点は許容する）
   - 山場ポップアップを計4箇所、ターン単位の `popup` フィールドで指定する（画面中央に特大文字が弾んで出て約1.2秒で消える）。標準は冒頭「保存して！」（`popup: "保存して！"`＋`popupMarker: true` で金色マーカー線が引かれる）、plusの最強キーワード1つ（10字以内目安。例「最大48時間！」）、minus入り「待って待って！」、締め「チェックしてね！」。毎ターンには付けない。冒頭ポップアップにスコア数字は入れない（画面上に既出で重複するため。2026-12-24運営者指示）
   - 価格はポップアップ文言にも入れない
+- **カバー画像（`DailyTalkCover` 案B、2026-12-25導入）**: 商品イラスト廃止後、従来カバーはポち＋スコア中心でInstagramリール一覧（グリッド）では何の商品か判別できなかったため、上部1/3をカテゴリ色の全幅帯にしてカテゴリ名を特大白文字＋大きな汎用ピクトグラム透かしで表示し、中央白パネルに特大商品名＋訴求キーワード1行、下部にポちカード・赤スターバースト・価格帯・サイト名帯を置く案Bを日次標準とする（試作 talk-repro11 で案A/B比較し運営者がBを採用。週次ベスト／ワーストのカバーは変更しない）
+  - props に `coverVariant: "b"` を常時入れる。`coverCategoryLabel` は短いカテゴリ名（例「ダウンジャケット」「ワイヤレスイヤホン」。省略時は `category`）、`coverIcon` は対応する汎用ピクトグラムキー（`jacket`／`earbuds`／`bottle`／`watch`／`game`／`cosmetics`／`appliance`／`food`／`toy`／`shoes`／`bag`／`smartphone`／`book`／`kitchen`／`camera`／`battery`／`clothing`／`chair`／`generic`。未対応カテゴリは `generic`＋カテゴリ名表示で判別性を担保し、頻出するようになったらピクトグラムを追加する）、`coverKeyword` は訴求1行（省略時は `hookBadge`。価格は入れない）、`coverNameLines` は商品名の行分け（例 `["ザ・ノース・フェイス", "Short Nuptse Jacket"]`。省略時は `name1`）。帯色はアイコンキーに紐づいて自動決定（`coverAccent` で上書き可）
+  - ピクトグラムはカテゴリを表す汎用図形であり、商品の似姿イラスト・Amazon商品画像は使わない。重要要素（カテゴリ名・商品名・キーワード・スコア・価格）は中央〜上部に置き、一覧サムネイル幅（約360px）でも読めること。下部の再生数表示と重なるのはサイト名帯のみ
 - **厳守事項**:
   - セリフに価格・価格帯を入れない（価格はサイト画面・上部バナー・キャプションのみ）
   - 尺の上限は設けない（2026-12-23運営者指示。長くなっても問題ない。意味のある内容を削らない）
@@ -207,6 +210,11 @@
   "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
   "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
   "telopEffects": true,
+  "coverVariant": "b",
+  "coverCategoryLabel": "水筒・マグボトル",
+  "coverIcon": "bottle",
+  "coverKeyword": "食洗機OK・約190g",
+  "coverNameLines": ["タイガー魔法瓶", "スクリューマグ 500ml"],
   "dialogue": [
     {"speaker": "pochi", "text": "今日はタイガー魔法瓶のスクリューマグ500mlの紹介です！独自採点はなんと92点！", "audio": "/abs/path/turn0.wav", "pose": "point", "siteSection": "hero", "popup": "保存して！", "popupMarker": true},
     {"speaker": "pochi", "text": "すごいんです！パッキン一体型で、外さずそのまま食洗機に入れられるんです！", "audio": "/abs/path/turn1.wav", "pose": "point", "siteSection": "plus"},
@@ -226,6 +234,7 @@
 - `siteUrl` を渡すと `scripts/render.mjs` が `scripts/sanitize-site.mjs` を自動実行し、全 `<img>` 除去済みの HTML/CSS をステージングする（`siteUrl` 省略時はデータボード形式にフォールバック）
 - `siteSection` の指定可能値: `"hero"` / `"plus"` / `"minus"` / `"recommended"` / `"caution"` / `"reviews"` / `"features"` / `"compare"` / `"summary"` / `"pros"` / `"cons"` / `"cospa"`（実DOM座標を自動計測し、常に下方向のみへ滑らかにスクロール。日次標準構成は §5.2 の `hero` → `plus` → `minus` → `recommended` → `caution` → `reviews`）
 - `telopEffects: true` を常時入れる（導入・締めのスコアカウントアップ、minus入りの吹き出し揺れ、締めCTAの光）。山場ポップアップはターン単位の `popup`（文言）で指定し、冒頭は `popup: "保存して！"`＋`popupMarker: true`（マーカー線付き）を標準とする。詳細は §5.2「テロップ演出・ポップアップ」
+- カバーは `coverVariant: "b"` を常時入れ、`coverCategoryLabel`（短いカテゴリ名）／`coverIcon`（対応ピクトグラムキー、未対応は `generic`）／`coverKeyword`（訴求1行、価格なし）／`coverNameLines`（商品名の行分け）を指定する。詳細は §5.2「カバー画像」
 - Instagram 実測レイアウト: 上半分（`y=224..1118`）は右端までフル幅（幅 `1008px`）、下半分トーク領域（`y=1134..1540`）は左寄せ（幅 `856px`）で右下アイコンと下部キャプションを回避
 
 日次・従来形式（DailyReel / DailyCover）:

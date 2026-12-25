@@ -1187,9 +1187,548 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
   );
 };
 
+/**
+ * Cover variants (2026-12-25; 'b' adopted as the daily standard): the legacy
+ * DailyTalkCover is mostly Pochi
+ * + score with a small product-name card, so in the Instagram reels grid it
+ * does not read as any particular product. Variants 'a'/'b' put a huge
+ * product name, a generic category pictogram (never a product likeness or
+ * Amazon image) and a one-line keyword in the centre-upper area so the tile
+ * is identifiable at grid size (~360px wide, view count overlaid bottom-left).
+ */
+const CoverCategoryIcon: React.FC<{
+  icon: NonNullable<DailyTalkReelProps['coverIcon']>;
+  size: number;
+  stroke: string;
+  fill: string;
+}> = ({icon, size, stroke, fill}) => {
+  const common = {
+    fill,
+    stroke,
+    strokeWidth: 9,
+    strokeLinejoin: 'round' as const,
+    strokeLinecap: 'round' as const,
+  };
+  const line = {fill: 'none', stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const};
+  const body = (() => {
+    switch (icon) {
+      case 'jacket':
+        return (
+          <>
+            {/* Generic puffer-jacket pictogram */}
+            <path d="M90 30 L54 46 L30 168 L62 178 L62 210 L178 210 L178 178 L210 168 L186 46 L150 30 Q120 56 90 30 Z" {...common} />
+            <path d="M120 56 L120 210" {...line} strokeWidth={7} />
+            <path d="M62 104 L178 104 M62 142 L178 142 M62 178 L178 178" {...line} strokeWidth={6} opacity={0.55} />
+            <path d="M90 30 Q120 56 150 30" {...line} strokeWidth={9} />
+          </>
+        );
+      case 'earbuds':
+        return (
+          <>
+            {/* Generic wireless-earbuds pictogram: two buds over an open case */}
+            <circle cx={70} cy={62} r={36} {...common} />
+            <path d="M88 88 L96 152" {...line} strokeWidth={19} />
+            <circle cx={170} cy={62} r={36} {...common} />
+            <path d="M152 88 L144 152" {...line} strokeWidth={19} />
+            <circle cx={70} cy={62} r={14} fill={stroke} />
+            <circle cx={170} cy={62} r={14} fill={stroke} />
+            <path d="M28 176 L212 176 L202 218 Q200 228 188 228 L52 228 Q40 228 38 218 Z" {...common} />
+            <circle cx={120} cy={202} r={7} fill={stroke} />
+          </>
+        );
+      case 'bottle':
+        return (
+          <>
+            {/* Generic bottle / mug pictogram */}
+            <path d="M92 24 L148 24 L148 52 L92 52 Z" {...common} />
+            <path d="M92 52 Q76 68 76 92 L76 198 Q76 218 96 218 L144 218 Q164 218 164 198 L164 92 Q164 68 148 52" {...common} />
+            <path d="M76 128 Q98 112 120 128 Q142 144 164 128" {...line} strokeWidth={7} opacity={0.7} />
+          </>
+        );
+      case 'watch':
+        return (
+          <>
+            {/* Generic wristwatch pictogram */}
+            <path d="M94 18 L146 18 L140 74 L100 74 Z" {...common} />
+            <path d="M100 166 L140 166 L146 222 L94 222 Z" {...common} />
+            <circle cx={120} cy={120} r={54} {...common} />
+            <path d="M120 120 L120 88 M120 120 L144 134" {...line} strokeWidth={9} />
+            <circle cx={120} cy={120} r={7} fill={stroke} />
+          </>
+        );
+      case 'game':
+        return (
+          <>
+            {/* Generic game-controller pictogram */}
+            <path d="M58 78 L182 78 Q214 78 220 122 L226 168 Q228 196 200 192 Q182 189 166 166 L74 166 Q58 189 40 192 Q12 196 14 168 L20 122 Q26 78 58 78 Z" {...common} />
+            <path d="M66 108 L66 142 M49 125 L83 125" {...line} strokeWidth={11} />
+            <circle cx={164} cy={108} r={10} fill={stroke} />
+            <circle cx={190} cy={130} r={10} fill={stroke} />
+            <circle cx={138} cy={130} r={10} fill={stroke} />
+          </>
+        );
+      case 'cosmetics':
+        return (
+          <>
+            {/* Generic lipstick pictogram */}
+            <path d="M96 92 L96 44 Q96 30 110 24 L132 14 Q144 9 144 24 L144 92 Z" {...common} />
+            <path d="M84 92 L156 92 L156 122 L84 122 Z" {...common} />
+            <path d="M78 122 L162 122 L162 216 Q162 226 152 226 L88 226 Q78 226 78 216 Z" {...common} />
+          </>
+        );
+      case 'appliance':
+        return (
+          <>
+            {/* Generic washing-machine / home-appliance pictogram */}
+            <rect x={44} y={26} width={152} height={188} rx={18} {...common} />
+            <path d="M44 72 L196 72" {...line} strokeWidth={7} />
+            <circle cx={74} cy={49} r={8} fill={stroke} />
+            <path d="M118 49 L172 49" {...line} strokeWidth={9} />
+            <circle cx={120} cy={144} r={46} {...common} />
+            <path d="M88 152 Q104 136 120 152 Q136 168 152 152" {...line} strokeWidth={7} opacity={0.7} />
+          </>
+        );
+      case 'food':
+        return (
+          <>
+            {/* Generic food bowl pictogram */}
+            <path d="M84 84 Q72 62 88 44 M120 84 Q108 62 124 44 M156 84 Q144 62 160 44" {...line} strokeWidth={9} />
+            <path d="M28 110 L212 110 Q204 184 150 200 L90 200 Q36 184 28 110 Z" {...common} />
+            <path d="M84 222 L156 222" {...line} strokeWidth={11} />
+          </>
+        );
+      case 'toy':
+        return (
+          <>
+            {/* Generic toy-blocks pictogram */}
+            <rect x={36} y={128} width={80} height={80} rx={10} {...common} />
+            <rect x={124} y={128} width={80} height={80} rx={10} {...common} />
+            <path d="M120 34 L168 116 L72 116 Z" {...common} />
+            <circle cx={76} cy={168} r={14} fill={stroke} />
+            <path d="M146 150 L182 186 M182 150 L146 186" {...line} strokeWidth={9} />
+          </>
+        );
+      case 'shoes':
+        return (
+          <>
+            {/* Generic sneaker pictogram */}
+            <path d="M24 168 L24 128 Q24 112 42 106 L92 88 Q112 60 138 52 L150 84 Q186 104 208 116 Q222 124 220 144 L218 168 Z" {...common} />
+            <path d="M24 188 L218 188" {...line} strokeWidth={13} />
+            <path d="M104 92 L128 108 M120 76 L144 92" {...line} strokeWidth={8} />
+          </>
+        );
+      case 'bag':
+        return (
+          <>
+            {/* Generic bag / backpack pictogram */}
+            <path d="M88 62 Q88 28 120 28 Q152 28 152 62" {...line} strokeWidth={11} />
+            <path d="M52 74 Q52 56 72 56 L168 56 Q188 56 188 74 L196 202 Q197 220 178 220 L62 220 Q43 220 44 202 Z" {...common} />
+            <path d="M82 138 L158 138 L164 198 L76 198 Z" {...common} />
+            <path d="M52 102 L188 102" {...line} strokeWidth={7} opacity={0.65} />
+          </>
+        );
+      case 'smartphone':
+        return (
+          <>
+            {/* Generic smartphone pictogram */}
+            <rect x={68} y={20} width={104} height={200} rx={20} {...common} />
+            <path d="M102 46 L138 46" {...line} strokeWidth={9} />
+            <circle cx={120} cy={192} r={9} fill={stroke} />
+            <path d="M68 70 L172 70 M68 168 L172 168" {...line} strokeWidth={6} opacity={0.55} />
+          </>
+        );
+      case 'book':
+        return (
+          <>
+            {/* Generic open-book pictogram */}
+            <path d="M120 62 Q88 40 40 48 L40 196 Q88 188 120 208 Q152 188 200 196 L200 48 Q152 40 120 62 Z" {...common} />
+            <path d="M120 62 L120 208" {...line} strokeWidth={7} />
+            <path d="M62 84 Q88 78 104 90 M62 116 Q88 110 104 122 M136 90 Q152 78 178 84 M136 122 Q152 110 178 116" {...line} strokeWidth={7} opacity={0.65} />
+          </>
+        );
+      case 'kitchen':
+        return (
+          <>
+            {/* Generic cooking-pot pictogram */}
+            <path d="M44 104 L196 104 L188 198 Q186 218 164 218 L76 218 Q54 218 52 198 Z" {...common} />
+            <path d="M36 104 Q120 66 204 104" {...line} strokeWidth={10} />
+            <circle cx={120} cy={76} r={11} {...common} />
+            <path d="M44 130 L22 130 M196 130 L218 130" {...line} strokeWidth={12} />
+          </>
+        );
+      case 'camera':
+        return (
+          <>
+            {/* Generic camera pictogram */}
+            <path d="M84 62 L98 36 L142 36 L156 62" {...common} />
+            <rect x={28} y={62} width={184} height={132} rx={20} {...common} />
+            <circle cx={120} cy={128} r={44} {...common} />
+            <circle cx={120} cy={128} r={20} fill={stroke} />
+            <circle cx={184} cy={88} r={9} fill={stroke} />
+          </>
+        );
+      case 'battery':
+        return (
+          <>
+            {/* Generic battery / charger pictogram */}
+            <rect x={30} y={72} width={164} height={96} rx={16} {...common} />
+            <path d="M206 102 L222 102 L222 138 L206 138" {...common} />
+            <path d="M124 84 L92 128 L114 128 L104 158 L146 112 L122 112 Z" fill={stroke} stroke={stroke} strokeWidth={4} strokeLinejoin="round" />
+          </>
+        );
+      case 'clothing':
+        return (
+          <>
+            {/* Generic T-shirt pictogram */}
+            <path d="M84 34 L36 62 L58 108 L82 94 L82 210 L158 210 L158 94 L182 108 L204 62 L156 34 Q138 58 120 58 Q102 58 84 34 Z" {...common} />
+            <path d="M84 34 Q102 58 120 58 Q138 58 156 34" {...line} strokeWidth={8} />
+          </>
+        );
+      case 'chair':
+        return (
+          <>
+            {/* Generic chair pictogram */}
+            <path d="M64 24 L176 24 L176 108 L64 108 Z" {...common} />
+            <path d="M48 128 L192 128 L192 152 L48 152 Z" {...common} />
+            <path d="M64 152 L56 218 M176 152 L184 218" {...line} strokeWidth={12} />
+            <path d="M64 66 L176 66" {...line} strokeWidth={7} opacity={0.6} />
+          </>
+        );
+      default:
+        return (
+          <>
+            {/* Generic shopping-tag pictogram */}
+            <path d="M44 44 L128 44 L206 122 L122 206 L44 128 Z" {...common} />
+            <circle cx={84} cy={84} r={16} fill={stroke} />
+          </>
+        );
+    }
+  })();
+  return (
+    <svg width={size} height={size} viewBox="0 0 240 240">
+      {body}
+    </svg>
+  );
+};
+
+const coverNameFontSize = (line: string): number => {
+  const len = line.trim().length;
+  if (len <= 9) return 118;
+  if (len <= 12) return 96;
+  if (len <= 16) return 80;
+  if (len <= 20) return 68;
+  return 56;
+};
+
+const COVER_ACCENT_BY_ICON: Record<string, string> = {
+  jacket: '#0E7C7B',
+  earbuds: '#5B4BC4',
+  bottle: '#1479A8',
+  watch: '#334155',
+  game: '#4F46E5',
+  cosmetics: '#BE185D',
+  appliance: '#2563EB',
+  food: '#15803D',
+  toy: '#D97706',
+  shoes: '#DC2626',
+  bag: '#92400E',
+  smartphone: '#0F766E',
+  book: '#7C2D12',
+  kitchen: '#EA580C',
+  camera: '#1F2937',
+  battery: '#4D7C0F',
+  clothing: '#0891B2',
+  chair: '#6D4C41',
+  generic: NAVY,
+};
+
+const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) => {
+  const variant = props.coverVariant ?? 'a';
+  const icon = props.coverIcon ?? 'generic';
+  const categoryLabel = props.coverCategoryLabel?.trim() || props.category;
+  const keyword = props.coverKeyword?.trim() || props.hookBadge?.trim() || '';
+  const nameLines = (props.coverNameLines?.filter((l) => l.trim()) ?? []).length
+    ? (props.coverNameLines as string[])
+    : [props.name1];
+  const accent = props.coverAccent?.trim() || COVER_ACCENT_BY_ICON[icon] || NAVY;
+
+  const nameBlock = (
+    <div style={{textAlign: 'center'}}>
+      {nameLines.map((line, i) => (
+        <div
+          key={i}
+          style={{
+            color: NAVY,
+            fontSize: coverNameFontSize(line),
+            fontWeight: 800,
+            lineHeight: 1.16,
+            letterSpacing: '-0.01em',
+            wordBreak: 'keep-all',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          {line}
+        </div>
+      ))}
+      {keyword ? (
+        <div
+          style={{
+            marginTop: 30,
+            display: 'inline-block',
+            backgroundColor: RED,
+            color: WHITE,
+            fontSize: 46,
+            fontWeight: 800,
+            padding: '12px 40px',
+            borderRadius: 999,
+            border: `5px solid ${WHITE}`,
+            boxShadow: '0 10px 24px rgba(232,49,60,0.4)',
+          }}
+        >
+          {keyword}
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const lowerRow = (
+    <div style={{position: 'absolute', left: 44, right: 44, top: 1200, height: 470}}>
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: 400,
+          height: 470,
+          borderRadius: 36,
+          backgroundColor: POCHI_CARD_BG,
+          border: `9px solid ${NAVY}`,
+          boxShadow: '0 24px 50px rgba(23,43,74,0.35)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Img src={staticFile('pochi-point.webp')} style={{width: '94%', height: '94%', objectFit: 'contain'}} />
+      </div>
+      <div style={{position: 'absolute', right: 90, top: -10}}>
+        <Starburst score={props.score} rOut={165} style={{left: -330, top: 0}} />
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 350,
+          width: 500,
+          backgroundColor: NAVY,
+          borderRadius: 24,
+          padding: '16px 28px',
+          boxSizing: 'border-box',
+          textAlign: 'center',
+          boxShadow: '0 16px 34px rgba(23,43,74,0.3)',
+        }}
+      >
+        <span style={{color: GOLD, fontSize: 34, fontWeight: 800, marginRight: 18}}>参考価格</span>
+        <span style={{color: WHITE, fontSize: 66, fontWeight: 800}}>¥{props.price}</span>
+      </div>
+    </div>
+  );
+
+  const siteBand = (
+    <div
+      style={{
+        position: 'absolute',
+        left: 44,
+        right: 44,
+        top: 1724,
+        backgroundColor: NAVY,
+        color: GOLD,
+        borderRadius: 20,
+        padding: '16px 24px',
+        textAlign: 'center',
+        fontSize: 38,
+        fontWeight: 800,
+      }}
+    >
+      {SITE_NAME}
+    </div>
+  );
+
+  if (variant === 'b') {
+    return (
+      <AnimatedStripeBackground>
+        {/* Full-width category colour band: category is readable at a glance */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 640,
+            backgroundColor: accent,
+            borderBottom: `10px solid ${NAVY}`,
+            fontFamily: FONT_FAMILY,
+            overflow: 'hidden',
+          }}
+        >
+          <div style={{position: 'absolute', right: -30, top: 120, opacity: 0.32}}>
+            <CoverCategoryIcon icon={icon} size={520} stroke={WHITE} fill="rgba(255,255,255,0.18)" />
+          </div>
+          <div style={{position: 'absolute', left: 56, top: 84}}>
+            <div
+              style={{
+                display: 'inline-block',
+                backgroundColor: RED,
+                color: WHITE,
+                fontSize: 36,
+                fontWeight: 800,
+                padding: '8px 30px',
+                borderRadius: 999,
+                border: `4px solid ${WHITE}`,
+                letterSpacing: '0.06em',
+              }}
+            >
+              ● 徹底検証
+            </div>
+            <div
+              style={{
+                marginTop: 34,
+                color: WHITE,
+                fontSize: categoryLabel.length <= 6 ? 122 : categoryLabel.length <= 8 ? 100 : categoryLabel.length <= 11 ? 84 : 68,
+                fontWeight: 800,
+                lineHeight: 1.14,
+                textShadow: '0 6px 18px rgba(0,0,0,0.35)',
+                maxWidth: 880,
+              }}
+            >
+              {categoryLabel}
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            position: 'absolute',
+            left: 44,
+            right: 44,
+            top: 580,
+            height: 580,
+            backgroundColor: WHITE,
+            border: `9px solid ${NAVY}`,
+            borderRadius: 40,
+            boxShadow: '0 24px 54px rgba(23,43,74,0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '36px 44px',
+            boxSizing: 'border-box',
+            fontFamily: FONT_FAMILY,
+          }}
+        >
+          {nameBlock}
+        </div>
+        {lowerRow}
+        {siteBand}
+      </AnimatedStripeBackground>
+    );
+  }
+
+  return (
+    <AnimatedStripeBackground>
+      <KineticWatermark label={`${props.score}PT`} opacity={0.07} />
+      {/* Category pills */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 44,
+          right: 44,
+          top: 72,
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 16,
+          fontFamily: FONT_FAMILY,
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: RED,
+            color: WHITE,
+            fontSize: 38,
+            fontWeight: 800,
+            padding: '10px 32px',
+            borderRadius: 999,
+            border: `4px solid ${WHITE}`,
+            letterSpacing: '0.06em',
+          }}
+        >
+          ● 徹底検証
+        </div>
+        <div
+          style={{
+            backgroundColor: NAVY,
+            color: GOLD,
+            fontSize: 42,
+            fontWeight: 800,
+            padding: '10px 36px',
+            borderRadius: 999,
+            border: `4px solid ${GOLD}`,
+          }}
+        >
+          {categoryLabel}
+        </div>
+      </div>
+
+      {/* Centre panel: pictogram + huge product name + keyword */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 44,
+          right: 44,
+          top: 196,
+          height: 960,
+          backgroundColor: WHITE,
+          border: `9px solid ${NAVY}`,
+          borderRadius: 40,
+          boxShadow: '0 24px 54px rgba(23,43,74,0.35)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 36,
+          padding: '44px',
+          boxSizing: 'border-box',
+          fontFamily: FONT_FAMILY,
+        }}
+      >
+        <div
+          style={{
+            width: 430,
+            height: 430,
+            borderRadius: '50%',
+            backgroundColor: '#FFF3C4',
+            border: `8px solid ${GOLD}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <CoverCategoryIcon icon={icon} size={340} stroke={NAVY} fill="#FFE9A8" />
+        </div>
+        {nameBlock}
+      </div>
+      {lowerRow}
+      {siteBand}
+    </AnimatedStripeBackground>
+  );
+};
+
 /** Matching 1080x1920 cover thumbnail (<Still>) with zero fake product illustration. */
 export const DailyTalkCover: React.FC<DailyTalkReelProps> = (props) => {
   useLoadFonts();
+  if (props.coverVariant) {
+    return <DailyTalkCoverVariant props={props} />;
+  }
   const firstTurn = props.dialogue[0] ?? {speaker: 'pochi', text: props.hookHeadline ?? props.name1};
   return (
     <AnimatedStripeBackground>

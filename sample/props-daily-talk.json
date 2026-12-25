@@ -8,6 +8,14 @@
   "hookHeadline": "今日はタイガー魔法瓶 スクリューマグ 500ml の紹介です！",
   "hookBadge": "独自採点92点・食洗機OK",
   "telopEffects": true,
+  "coverVariant": "b",
+  "coverCategoryLabel": "水筒・マグボトル",
+  "coverIcon": "bottle",
+  "coverKeyword": "食洗機OK・約190g",
+  "coverNameLines": [
+    "タイガー魔法瓶",
+    "スクリューマグ 500ml"
+  ],
   "dialogue": [
     {
       "speaker": "pochi",

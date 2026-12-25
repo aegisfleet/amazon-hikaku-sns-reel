@@ -201,6 +201,42 @@ export type DailyTalkReelProps = {
    * the closing CTA bubble. Default off; existing renders are unchanged.
    */
   telopEffects?: boolean;
+  /**
+   * Cover thumbnail variant (2026-12-25, variant 'b' adopted for daily):
+   * 'a' = huge product name + generic category pictogram + keyword line;
+   * 'b' = A plus a full-width category colour band with a huge category
+   * label. Omit = legacy cover (weekly/reference only).
+   */
+  coverVariant?: 'a' | 'b';
+  /** Short category label for the cover (e.g. "ダウンジャケット"); falls back to category. */
+  coverCategoryLabel?: string;
+  /** Generic category pictogram key for the cover (never a product likeness). */
+  coverIcon?:
+    | 'jacket'
+    | 'earbuds'
+    | 'bottle'
+    | 'watch'
+    | 'game'
+    | 'cosmetics'
+    | 'appliance'
+    | 'food'
+    | 'toy'
+    | 'shoes'
+    | 'bag'
+    | 'smartphone'
+    | 'book'
+    | 'kitchen'
+    | 'camera'
+    | 'battery'
+    | 'clothing'
+    | 'chair'
+    | 'generic';
+  /** One-line selling keyword for the cover; falls back to hookBadge. */
+  coverKeyword?: string;
+  /** Explicit cover name lines (brand / product); falls back to name1. */
+  coverNameLines?: string[];
+  /** Accent colour (hex) for cover variant 'b'; auto-picked from coverIcon if omitted. */
+  coverAccent?: string;
   /** Optional closing CTA text */
   ctaText?: string;
   /** Optional extra closing audio after the final dialogue turn */
