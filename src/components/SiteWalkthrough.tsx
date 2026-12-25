@@ -341,9 +341,13 @@ export const SiteWalkthroughStage: React.FC<{
   // 1) score count-up on hook/score turns, 2) short shake on the first
   // minus turn, 3) shine sweep across the closing CTA bubble.
   const fx = Boolean(props.telopEffects) && !isStill;
+  // With the cover-intro hook (props.coverIntro), the first ~2.6s are
+  // covered by the thumbnail, so the hook count-up runs after the
+  // transition instead of underneath it.
+  const countStart = isHook && props.coverIntro && props.coverVariant ? 80 : 4;
   const countProgress =
     fx && (isHook || isScore)
-      ? interpolate(localFrame, [4, 34], [0, 1], {
+      ? interpolate(localFrame, [countStart, countStart + 30], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })

@@ -237,6 +237,15 @@ export type DailyTalkReelProps = {
   coverNameLines?: string[];
   /** Accent colour (hex) for cover variant 'b'; auto-picked from coverIcon if omitted. */
   coverAccent?: string;
+  /**
+   * Cover-intro hook trial (2026-12-26): show the cover thumbnail
+   * (coverVariant) full-screen for the first ~2s of the reel, then
+   * fade/zoom out into the site walkthrough, so the product, category
+   * and score read the moment the reel opens. The hook score count-up is delayed until after the
+   * transition; the hook popup is omitted in this form. Requires
+   * coverVariant; default off, existing renders unchanged.
+   */
+  coverIntro?: boolean;
   /** Optional closing CTA text */
   ctaText?: string;
   /** Optional extra closing audio after the final dialogue turn */

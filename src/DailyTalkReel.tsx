@@ -1183,6 +1183,33 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
       <Bgm src={props.bgm} />
       <ShineSweep />
       <ProgressSteps steps={steps} active={activeStep} />
+
+      {/* Cover-intro hook (2026-12-26 trial, props.coverIntro opt-in):
+          the variant-B cover thumbnail fills the screen for the first
+          ~2s (slow push-in), then fades/zooms out over ~0.6s into the
+          site walkthrough underneath, so product/category/score read
+          the moment the reel opens. The hook count-up is delayed past
+          the transition in SiteWalkthrough; the hook "保存して！"
+          popup is dropped in this form (cover already carries the hook). */}
+      {props.coverIntro && props.coverVariant && frame < 78 ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 50,
+            opacity: interpolate(frame, [60, 78], [1, 0], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            }),
+            transform: `scale(${interpolate(frame, [0, 60, 78], [1, 1.03, 1.09], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            })})`,
+          }}
+        >
+          <DailyTalkCoverVariant props={props} />
+        </div>
+      ) : null}
     </AnimatedStripeBackground>
   );
 };
