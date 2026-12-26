@@ -1201,13 +1201,17 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
               extrapolateLeft: 'clamp',
               extrapolateRight: 'clamp',
             }),
-            transform: `scale(${interpolate(frame, [0, 60, 78], [1, 1.03, 1.09], {
+            transform: `scale(${interpolate(frame, [0, 60, 78], [1, 1.015, 1.09], {
               extrapolateLeft: 'clamp',
               extrapolateRight: 'clamp',
             })})`,
           }}
         >
-          <DailyTalkCoverVariant props={props} />
+          {/* Parts assemble with motion (2026-12-26): a static cover
+              image read as too still for a hook, so each cover part
+              (band, name, keyword, Pochi, starburst, price, site band)
+              animates in over the first ~1.7s, holds, then crossfades. */}
+          <DailyTalkCoverVariant props={props} introFrame={frame} />
         </div>
       ) : null}
     </AnimatedStripeBackground>
@@ -1469,7 +1473,13 @@ const COVER_ACCENT_BY_ICON: Record<string, string> = {
   generic: NAVY,
 };
 
-const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) => {
+const DailyTalkCoverVariant: React.FC<{
+  props: DailyTalkReelProps;
+  /** When set (cover-intro hook), parts assemble with motion over the
+      first ~52 frames; omitted for the static cover still. */
+  introFrame?: number;
+}> = ({props, introFrame}) => {
+  const {fps} = useVideoConfig();
   const variant = props.coverVariant ?? 'a';
   const icon = props.coverIcon ?? 'generic';
   const categoryLabel = props.coverCategoryLabel?.trim() || props.category;
@@ -1478,6 +1488,45 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
     ? (props.coverNameLines as string[])
     : [props.name1];
   const accent = props.coverAccent?.trim() || COVER_ACCENT_BY_ICON[icon] || NAVY;
+
+  // --- Cover-intro part animation (static still: every progress = 1) ---
+  const f = introFrame ?? 9999;
+  const prog = (delay: number, damping = 14, stiffness = 160) =>
+    introFrame === undefined
+      ? 1
+      : spring({frame: f - delay, fps, config: {damping, stiffness, mass: 0.9}});
+  const fadeIn = (delay: number) =>
+    introFrame === undefined
+      ? 1
+      : interpolate(f, [delay, delay + 6], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+  /** Rise from below with a spring settle. */
+  const rise = (delay: number, dist = 90): React.CSSProperties => {
+    const p = prog(delay);
+    return {opacity: fadeIn(delay), transform: `translateY(${(1 - p) * dist}px)`};
+  };
+  /** Slide in horizontally (dist signed: negative = from the left). */
+  const slideX = (delay: number, dist: number): React.CSSProperties => {
+    const p = prog(delay);
+    return {opacity: fadeIn(delay), transform: `translateX(${(1 - p) * dist}px)`};
+  };
+  /** Bouncy pop-in (overshoot via low damping). */
+  const pop = (delay: number, from = 0.4): React.CSSProperties => {
+    const p = prog(delay, 9, 200);
+    return {opacity: fadeIn(delay), transform: `scale(${from + (1 - from) * p})`};
+  };
+  // Score counts up as the starburst pops in (frames 34..52).
+  const displayScore =
+    introFrame === undefined
+      ? props.score
+      : Math.round(
+          interpolate(f, [34, 52], [0, props.score], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          }),
+        );
 
   const nameBlock = (
     <div style={{textAlign: 'center'}}>
@@ -1492,6 +1541,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
             letterSpacing: '-0.01em',
             wordBreak: 'keep-all',
             overflowWrap: 'anywhere',
+            ...rise(14 + i * 6, 70),
           }}
         >
           {line}
@@ -1510,6 +1560,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
             borderRadius: 999,
             border: `5px solid ${WHITE}`,
             boxShadow: '0 10px 24px rgba(232,49,60,0.4)',
+            ...pop(14 + nameLines.length * 6 + 2, 0.3),
           }}
         >
           {keyword}
@@ -1534,12 +1585,21 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          ...slideX(28, -480),
         }}
       >
         <Img src={staticFile('pochi-point.webp')} style={{width: '94%', height: '94%', objectFit: 'contain'}} />
       </div>
-      <div style={{position: 'absolute', right: 90, top: -10}}>
-        <Starburst score={props.score} rOut={165} style={{left: -330, top: 0}} />
+      <div
+        style={{
+          position: 'absolute',
+          right: 90,
+          top: -10,
+          opacity: fadeIn(34),
+          transform: `rotate(${(1 - prog(34, 9, 200)) * -140}deg) scale(${0.2 + 0.8 * prog(34, 9, 200)})`,
+        }}
+      >
+        <Starburst score={displayScore} rOut={165} style={{left: -330, top: 0}} />
       </div>
       <div
         style={{
@@ -1553,6 +1613,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
           boxSizing: 'border-box',
           textAlign: 'center',
           boxShadow: '0 16px 34px rgba(23,43,74,0.3)',
+          ...slideX(40, 560),
         }}
       >
         <span style={{color: GOLD, fontSize: 34, fontWeight: 800, marginRight: 18}}>参考価格</span>
@@ -1575,6 +1636,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
         textAlign: 'center',
         fontSize: 38,
         fontWeight: 800,
+        ...rise(46, 60),
       }}
     >
       {SITE_NAME}
@@ -1596,9 +1658,18 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
             borderBottom: `10px solid ${NAVY}`,
             fontFamily: FONT_FAMILY,
             overflow: 'hidden',
+            transform: `translateY(${(1 - prog(0, 16, 140)) * -660}px)`,
           }}
         >
-          <div style={{position: 'absolute', right: -30, top: 120, opacity: 0.32}}>
+          <div
+            style={{
+              position: 'absolute',
+              right: -30,
+              top: 120,
+              opacity: 0.32 * fadeIn(8),
+              transform: `scale(${0.55 + 0.45 * prog(8, 10, 170)}) rotate(${(1 - prog(8, 10, 170)) * 14}deg)`,
+            }}
+          >
             <CoverCategoryIcon icon={icon} size={520} stroke={WHITE} fill="rgba(255,255,255,0.18)" />
           </div>
           <div style={{position: 'absolute', left: 56, top: 84}}>
@@ -1613,6 +1684,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
                 borderRadius: 999,
                 border: `4px solid ${WHITE}`,
                 letterSpacing: '0.06em',
+                ...pop(4, 0.3),
               }}
             >
               ● 徹底検証
@@ -1626,6 +1698,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
                 lineHeight: 1.14,
                 textShadow: '0 6px 18px rgba(0,0,0,0.35)',
                 maxWidth: 880,
+                ...slideX(6, -140),
               }}
             >
               {categoryLabel}
@@ -1650,6 +1723,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
             padding: '36px 44px',
             boxSizing: 'border-box',
             fontFamily: FONT_FAMILY,
+            ...rise(10, 150),
           }}
         >
           {nameBlock}
@@ -1674,6 +1748,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
           justifyContent: 'center',
           gap: 16,
           fontFamily: FONT_FAMILY,
+          ...rise(0, -80),
         }}
       >
         <div
@@ -1725,6 +1800,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
           padding: '44px',
           boxSizing: 'border-box',
           fontFamily: FONT_FAMILY,
+          ...rise(8, 150),
         }}
       >
         <div
@@ -1738,6 +1814,7 @@ const DailyTalkCoverVariant: React.FC<{props: DailyTalkReelProps}> = ({props}) =
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
+            ...pop(12, 0.3),
           }}
         >
           <CoverCategoryIcon icon={icon} size={340} stroke={NAVY} fill="#FFE9A8" />
