@@ -19,3 +19,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Asset exclusion
+---------------
+
+The MIT License above applies to the source code and documentation in
+this repository. It does NOT apply to the following assets, which are
+provided for use with this project only and may not be reused,
+redistributed, or sublicensed separately:
+
+- public/bgm-theme.mp3 (background music)
+- public/pochi-*.webp and public/pochi-badge.png (character artwork;
+  includes third-party logo depictions)
+- public/sample-illustration.webp
+- sample/ (sample videos and images)
+
+Fonts in public/fonts/ (M PLUS Rounded 1c) are licensed under the
+SIL Open Font License 1.1; see public/fonts/OFL.txt.

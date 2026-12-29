@@ -54,7 +54,7 @@ Pochi (`pochi`) and a female listener (`listener`) walk through the real page in
 1. **Intro (`siteSection: "hero"`)**: simple product introduction banner (`hookHeadline`) + top of the product detail card.
 2. **Plus Points (`siteSection: "plus"`)**: auto-scrolls to `.hero-score-plus` (評価のプラス要因).
 3. **Minus Points (`siteSection: "minus"`)**: auto-scrolls to `.hero-score-minus` (注意点・マイナス要因).
-4. **User Reviews & Score Climax (`siteSection: "reviews"`, `tone: "score"`)**: auto-scrolls to `🗣️ 購入者の声` with the 12-point red Starburst score badge, optional two-choice `question` pill, and CTA.
+4. **User Reviews & Score Climax (`siteSection: "reviews"`, `tone: "score"`)**: auto-scrolls to `🗣️ 購入者の声` with the 12-point red Starburst score badge, and CTA.
 
 If `siteUrl` is omitted, `DailyTalkReel` automatically falls back to the pure TV-shopping data-board mode (`boardTitle` / `boardValue` / `boardSub`).
 
@@ -66,14 +66,13 @@ If `siteUrl` is omitted, `DailyTalkReel` automatically falls back to the pure TV
   "score": 92,
   "price": "2,680",
   "siteUrl": "https://www.amazon-hikaku.com/b0cfwvp9c4/",
-  "hookHeadline": "今日はタイガー魔法瓶\nスクリューマグ 500ml の紹介！",
+  "hookHeadline": "水筒選びで失敗したくない人へ！",
   "hookBadge": "食洗機OK × 約190g",
   "listenerName": "聞き手",
-  "question": "水筒は「食洗機対応」と「軽さ」どっち重視？",
   "dialogue": [
     {
       "speaker": "pochi",
-      "text": "今日はタイガー魔法瓶、スクリューマグ500mlの紹介です！独自採点は92点、さっそく良いところから見ていきましょう！",
+      "text": "水筒選びで失敗したくない人、買う前にこの注意点だけチェックして！独自採点はなんと92点です！",
       "audio": "/abs/path/turn-0.wav",
       "pose": "point",
       "tone": "hook",
@@ -108,7 +107,7 @@ If `siteUrl` is omitted, `DailyTalkReel` automatically falls back to the pure TV
 ```
 
 - Supported `siteSection` values: `"hero"` | `"plus"` | `"minus"` | `"reviews"` | `"features"` | `"compare"` | `"summary"`. Exact scroll Y-offsets are measured automatically from the live sanitized DOM at render time (fallback to `siteScrollY` percentage `0..100` if omitted).
-- `siteUrl`, `siteSection`, `boardTitle`, `boardValue`, `boardSub`, `pose`, `tone`, `hookHeadline`, `hookBadge`, `question`, `ctaText`, and `ctaAudio` are all optional — even a minimal `{speaker, text, audio}` dialogue list renders cleanly.
+- `siteUrl`, `siteSection`, `boardTitle`, `boardValue`, `boardSub`, `pose`, `tone`, `hookHeadline`, `hookBadge`, `ctaText`, and `ctaAudio` are all optional — even a minimal `{speaker, text, audio}` dialogue list renders cleanly.
 - `scripts/render.mjs` automatically stages per-turn `audio` files (and optional `ctaAudio`), fetches & sanitizes `siteUrl` with zero `<img>` verification, probes real durations with `ffprobe`, and sets `durationInFrames`.
 
 ## DailyReel props (4-act SNS funnel, 1080x1920, 30fps)
@@ -167,3 +166,22 @@ on-screen introduction order is reversed.
 - `scripts/render.mjs` validates required fields, `score` (`0..100`), strict comma-formatted `price`, asset file existence, unique `rank`, and narration segment counts; re-probes real audio via `ffprobe`; and warns if rendered audio loudness is `< -18.0 LUFS`.
 - Inspect every scene's layout with `SafeZoneDailyHook`, `SafeZoneDaily`, `SafeZoneDailyCaution`, `SafeZoneWeeklyHook`, `SafeZoneWeekly`, and `SafeZoneClosing`.
 - Test edge cases (100 score, 7-digit price, long name & reason) with `sample/props-edge.json`.
+
+## License
+
+Source code and documentation are licensed under the MIT License
+(see [LICENSE](LICENSE)). Bundled assets are excluded from the MIT
+License: the background music (`public/bgm-theme.mp3`), character
+artwork (`public/pochi-*.webp`, `public/pochi-badge.png`), sample
+illustration, and files under `sample/` are provided for use with
+this project only and may not be reused or redistributed separately.
+The character artwork includes third-party logo depictions.
+
+Fonts (`public/fonts/`, M PLUS Rounded 1c) are licensed under the
+SIL Open Font License 1.1; see `public/fonts/OFL.txt`.
+
+This project is built with [Remotion](https://www.remotion.dev/),
+which has its own license: free for individuals, companies of up to
+3 people, and non-profits; companies of 4 or more people need a
+Remotion Company License. Check Remotion's license terms before
+using this project.
