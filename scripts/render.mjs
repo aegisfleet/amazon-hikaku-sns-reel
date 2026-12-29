@@ -345,7 +345,16 @@ const isStill = STILL_COMPS.has(comp);
 
 if (props.illustration) props.illustration = stage(props.illustration);
 if (props.hookVideo) props.hookVideo = stage(props.hookVideo);
-if (props.bgm) props.bgm = stage(props.bgm);
+// BGM: a bare filename that exists under public/ must resolve to the
+// public asset, never to a same-named file next to the props JSON
+// (2026-12-29: props dir held the archived old theme as bgm-theme.mp3,
+// so stage() silently staged the old song over the new public asset).
+if (props.bgm) {
+  const publicBgm = path.join(publicDir, props.bgm);
+  if (!(path.isAbsolute(props.bgm) === false && fs.existsSync(publicBgm))) {
+    props.bgm = stage(props.bgm);
+  }
+}
 
 if (!isStill && DAILY_COMPS.has(comp)) {
   if (Array.isArray(props.narrationSegments)) {
