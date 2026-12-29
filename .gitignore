@@ -3,3 +3,4 @@ out/
 public/staged/
 *.log
 .DS_Store
+.smoke/

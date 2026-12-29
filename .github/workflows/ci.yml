@@ -29,3 +29,10 @@ jobs:
 
       - name: Bundle (Remotion)
         run: npx remotion bundle src/index.ts --out-dir=/tmp/remotion-bundle
+
+      # End-to-end guard: covers + short preview reels must actually render
+      # (sample props, dummy narration, no network) and pass the audio check.
+      - name: Smoke render (covers + short reels + audio check)
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          node scripts/smoke-render.mjs
