@@ -1,18 +1,19 @@
 import React from 'react';
 import {Audio, interpolate, staticFile, useVideoConfig} from 'remotion';
 
-const BGM_BASE_VOLUME = 0.22;
+const BGM_BASE_VOLUME = 0.3;
 
 /**
- * Theme BGM from its start: fade-in ~1s, fade-out over the last ~3s,
- * constant volume in between, NO ducking and NO mid-video silence breaks
- * (continuous playback across scene transitions).
- * Gain 0.22 matches the previous ffmpeg mix (RMS ~ -26dBFS).
- * The asset itself is a seamless loop baked from the stable section
- * of Bright Horizon (from 31.95s, 8 bars, 1-bar equal-power crossfade,
- * ~186s total; 2026-12-29, applied from 2026-12-30 posts). The full
- * song has a breakdown dip at 64-73s inside typical reel length.
- * Original kept at ~/workspace/amazon-hikaku-sns/bgm-bright-horizon-2026-12-29.mp3.
+ * Theme BGM played from its start, no looping: fade-in ~1s, fade-out
+ * over the last ~3s, constant volume in between, NO ducking and NO
+ * mid-video silence breaks (continuous playback across transitions).
+ * The asset is Bright Horizon as provided by the user (119.5s, longer
+ * than any reel, so no loop needed; breakdown dip at 64-73s included
+ * as-is per user decision 2026-12-29, applied from 2026-12-30 posts),
+ * peak-normalized only (max_volume -0.8dB). Original kept at
+ * ~/workspace/amazon-hikaku-sns/bgm-bright-horizon-2026-12-29.mp3.
+ * Gain 0.30 (raised from 0.22): the new song measured ~2.7dB quieter
+ * than the previous theme at equal gain.
  */
 export const Bgm: React.FC<{src?: string}> = ({src = 'bgm-theme.mp3'}) => {
   const {durationInFrames, fps} = useVideoConfig();
