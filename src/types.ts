@@ -211,26 +211,7 @@ export type DailyTalkReelProps = {
   /** Short category label for the cover (e.g. "ダウンジャケット"); falls back to category. */
   coverCategoryLabel?: string;
   /** Generic category pictogram key for the cover (never a product likeness). */
-  coverIcon?:
-    | 'jacket'
-    | 'earbuds'
-    | 'bottle'
-    | 'watch'
-    | 'game'
-    | 'cosmetics'
-    | 'appliance'
-    | 'food'
-    | 'toy'
-    | 'shoes'
-    | 'bag'
-    | 'smartphone'
-    | 'book'
-    | 'kitchen'
-    | 'camera'
-    | 'battery'
-    | 'clothing'
-    | 'chair'
-    | 'generic';
+  coverIcon?: CoverIconKey;
   /** One-line selling keyword for the cover; falls back to hookBadge. */
   coverKeyword?: string;
   /** Explicit cover name lines (brand / product); falls back to name1. */
@@ -260,6 +241,116 @@ export type DailyTalkReelProps = {
   siteUrl?: string;
   /** Relative path under public/ to sanitized site HTML (auto-populated by render.mjs when siteUrl is set) */
   siteHtmlPath?: string;
+  /** Injected by calculateMetadata. */
+  _timing?: DailyTalkTiming;
+};
+
+export type CoverIconKey =
+  | 'jacket'
+  | 'earbuds'
+  | 'bottle'
+  | 'watch'
+  | 'game'
+  | 'cosmetics'
+  | 'appliance'
+  | 'food'
+  | 'toy'
+  | 'shoes'
+  | 'bag'
+  | 'smartphone'
+  | 'book'
+  | 'kitchen'
+  | 'camera'
+  | 'battery'
+  | 'clothing'
+  | 'chair'
+  | 'generic';
+
+export type CompareItem = {
+  /** Short unique key referenced by CompareTalkTurn.focus (e.g. "a", "b", "c") */
+  id: string;
+  /** Optional short badge shown on the card (e.g. "定番", "新作", "コスパ", "高音質") */
+  badge?: string;
+  /** Main product name line (short brand/model) */
+  name1: string;
+  /** Optional second line (model number / key spec) */
+  name2?: string;
+  /** Investigation score 0..100 */
+  score: number;
+  /** Comma-formatted digits only, e.g. "14,990" (visual only, never spoken) */
+  price: string;
+  /** Short strongest selling point (~18 chars) */
+  point: string;
+  /** Optional honest caveat / trade-off (~22 chars) */
+  caution?: string;
+  /** Optional per-item pictogram override */
+  coverIcon?: CoverIconKey;
+};
+
+export type CompareTalkTurn = {
+  /** Currently Pochi-only ('pochi'), keeping TalkTurn schema compatibility */
+  speaker: TalkSpeaker;
+  /** Spoken & displayed telop text synced to audio (never include prices) */
+  text: string;
+  /** Audio file path (render script stages absolute paths into public/staged/) */
+  audio?: string;
+  /** Duration in seconds (auto-probed via ffprobe / decodeAudioData when audio is set) */
+  durationSec?: number;
+  /**
+   * Which card state to show in the upper comparison stage:
+   * - 'all': all items side-by-side / stacked (opening comparison or overview)
+   * - 'verdict': final score & winner / recommendation board
+   * - item.id (e.g. 'a', 'b', 'c'): zoom-focus that item with highlight board
+   */
+  focus?: 'all' | 'verdict' | string;
+  /** Optional upper highlight label for this turn (e.g. "最大の強み", "注意点") */
+  highlightLabel?: string;
+  /** Optional big highlighted keyword/value (e.g. "最大48時間", "aptX非対応") */
+  highlightValue?: string;
+  /** Optional 1-line supporting note */
+  highlightSub?: string;
+  /** Optional Pochi pose override */
+  pose?: TalkPose;
+  /** Visual emphasis mode: 'score' triggers Starburst/confetti climax; 'caution' adds warning tag & bubble shake */
+  tone?: TalkTone;
+  /** Optional big center-screen popup text (~1.2s spring pop) */
+  popup?: string;
+  /** Optional gold highlighter sweep across the popup text */
+  popupMarker?: boolean;
+};
+
+export type CompareTalkReelProps = {
+  category: string;
+  /** Giant cover & hook headline (e.g. "Anker vs Sony どっちが買い？") */
+  headline: string;
+  /** Optional top pill badge (e.g. "2商品ガチ比較", "厳選3選") */
+  badge?: string;
+  /** Short category label for the cover band; falls back to category */
+  coverCategoryLabel?: string;
+  /** Generic category pictogram key for the cover (never a product likeness) */
+  coverIcon?: CoverIconKey;
+  /** Accent colour (hex) for the cover category band */
+  coverAccent?: string;
+  /** One-line keyword pill on the cover (never include prices) */
+  coverKeyword?: string;
+  /** Show animated cover-intro assembly for the first ~2s (default true) */
+  coverIntro?: boolean;
+  /** 2 or 3 products to compare */
+  items: CompareItem[];
+  /** Ordered narration turns (first = hook, last tone='score' = verdict/CTA) */
+  dialogue: CompareTalkTurn[];
+  /** Optional verdict headline shown on focus='verdict' turns */
+  verdictLabel?: string;
+  /** Optional closing CTA text */
+  ctaText?: string;
+  /** Optional extra closing audio after the final dialogue turn */
+  ctaAudio?: string;
+  /** Optional closing audio duration in seconds */
+  ctaDurationSec?: number;
+  /** Audio filename under public/. Default "bgm-theme.mp3". */
+  bgm?: string;
+  /** Explicit total duration; render script fills this from ffprobe. */
+  durationInFrames?: number;
   /** Injected by calculateMetadata. */
   _timing?: DailyTalkTiming;
 };
