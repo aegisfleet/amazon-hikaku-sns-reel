@@ -1,6 +1,11 @@
 import React from 'react';
 import {CalculateMetadataFunction, Composition, Still} from 'remotion';
 import {
+  CompareTalkCover,
+  CompareTalkReel,
+  SafeZoneCompareTalk,
+} from './CompareTalkReel';
+import {
   DailyTalkCover,
   DailyTalkReel,
   SafeZoneDailyTalkDialogue,
@@ -25,7 +30,7 @@ import {
   weeklyTiming,
   weeklyTotalFrames,
 } from './timing';
-import {DailyReelProps, DailyTalkReelProps, FPS, WeeklyReelProps} from './types';
+import {CompareTalkReelProps, DailyReelProps, DailyTalkReelProps, FPS, WeeklyReelProps} from './types';
 import {
   SafeZoneClosing,
   SafeZoneWeekly,
@@ -208,6 +213,108 @@ const sampleDailyTalk: DailyTalkReelProps = {
   question: '水筒は「軽さ重視」？「洗いやすさ重視」？コメントで教えて！',
 };
 
+const compareTalkMetadata: CalculateMetadataFunction<CompareTalkReelProps> = async ({
+  props,
+}) => {
+  const probedDialogue = await Promise.all(
+    props.dialogue.map(async (turn) => {
+      if (turn.audio && !(turn.durationSec && turn.durationSec > 0)) {
+        const dur = await probeAudioDuration(turn.audio);
+        return dur ? {...turn, durationSec: dur} : turn;
+      }
+      return turn;
+    }),
+  );
+  let ctaSec = props.ctaDurationSec ?? null;
+  if (props.ctaAudio && !(ctaSec && ctaSec > 0)) {
+    ctaSec = await probeAudioDuration(props.ctaAudio);
+  }
+  const timing = dailyTalkTiming(probedDialogue, Boolean(props.ctaAudio), ctaSec);
+  return {
+    durationInFrames: props.durationInFrames ?? dailyTalkTotalFrames(timing),
+    props: {...props, dialogue: probedDialogue, _timing: timing},
+  };
+};
+
+const sampleCompareTalk: CompareTalkReelProps = {
+  category: 'ワイヤレスイヤホン',
+  headline: '人気2モデル、結局どっちが買い？',
+  badge: '2商品ガチ比較',
+  coverCategoryLabel: 'ワイヤレスイヤホン',
+  coverIcon: 'earbuds',
+  coverKeyword: '失敗しない違いを30秒で整理！',
+  coverIntro: true,
+  items: [
+    {
+      id: 'a',
+      badge: 'バランス重視',
+      name1: 'Anker Soundcore Liberty 5',
+      name2: 'LDAC・マルチポイント対応',
+      score: 86,
+      price: '14,990',
+      point: '最大48時間再生と強力ノイキャン',
+      caution: 'aptX Adaptive系は非対応',
+    },
+    {
+      id: 'b',
+      badge: 'コンパクト派',
+      name1: 'Sony WF-C710N',
+      name2: '軽量設計・自然外音取り込み',
+      score: 84,
+      price: '16,500',
+      point: '軽い着け心地と通話の聞きやすさ',
+      caution: 'ワイヤレス充電は非対応',
+    },
+  ],
+  dialogue: [
+    {
+      speaker: 'pochi',
+      text: '人気の完全ワイヤレスイヤホン2機種、結局どっちがいいかスコアで白黒つけます！',
+      focus: 'all',
+      pose: 'point',
+    },
+    {
+      speaker: 'pochi',
+      text: 'まずはAnker！最大の強みはロングバッテリーとノイキャン性能！',
+      focus: 'a',
+      highlightLabel: 'ここが強い',
+      highlightValue: '最大48時間再生',
+      highlightSub: 'LDAC対応・通勤や長旅でも充電切れしにくい',
+      pose: 'point',
+      popup: '最大48時間！',
+    },
+    {
+      speaker: 'pochi',
+      text: 'ただし注意点！高音質のLDACには対応してますが、aptX系重視の人は要確認です！',
+      focus: 'a',
+      highlightLabel: 'ここだけは注意',
+      highlightValue: 'aptX系は非対応',
+      highlightSub: 'AndroidでaptX目当ての人は購入前に確認',
+      tone: 'caution',
+      pose: 'check',
+      popup: '待って待って！',
+    },
+    {
+      speaker: 'pochi',
+      text: '続いてSony！軽くて耳に収まりやすく、自然な外音取り込みが魅力です！',
+      focus: 'b',
+      highlightLabel: 'ここが強い',
+      highlightValue: '軽量＆快適フィット',
+      highlightSub: '長時間の作業や通話メインの人にも人気',
+      pose: 'point',
+    },
+    {
+      speaker: 'pochi',
+      text: '機能てんこ盛りならAnker、軽さと通話重視ならSony！詳しい比較表はプロフィールリンクからチェックしてね！',
+      focus: 'verdict',
+      tone: 'score',
+      pose: 'check',
+      popup: 'チェックしてね！',
+    },
+  ],
+  verdictLabel: '迷ったらこの選び方！',
+};
+
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition
@@ -323,6 +430,30 @@ export const RemotionRoot: React.FC = () => (
       width={1080}
       height={1920}
       defaultProps={sampleDailyTalk}
+    />
+    <Composition
+      id="CompareTalkReel"
+      component={CompareTalkReel}
+      durationInFrames={900}
+      fps={FPS}
+      width={1080}
+      height={1920}
+      defaultProps={sampleCompareTalk}
+      calculateMetadata={compareTalkMetadata}
+    />
+    <Still
+      id="CompareTalkCover"
+      component={CompareTalkCover}
+      width={1080}
+      height={1920}
+      defaultProps={sampleCompareTalk}
+    />
+    <Still
+      id="SafeZoneCompareTalk"
+      component={SafeZoneCompareTalk}
+      width={1080}
+      height={1920}
+      defaultProps={sampleCompareTalk}
     />
   </>
 );

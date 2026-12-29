@@ -159,6 +159,26 @@
 - 締めCTA（固定文）: 「採点内訳とライバル比較表はプロフィールのリンクから。平日は調査結果を投稿中、フォローしてね」。音声は固定ファイル（§9）を再利用し毎回 TTS 生成しない。props の `ctaText` にこの文を明示する（テンプレートの既定文は旧表記のため）
 - 二択質問（試験: 2026-12-22〜2026-12-28の日次のみ、反省会第5回提案2）: 締めCTAの前に、商品に即した二択質問を1行入れる（例「食洗機派？手洗い派？」）。商品の使い方・好みが割れる点から作り答えやすさを優先、価格には触れない。props の `question` にテロップ文を入れ、ナレーション区間 `narration-YYYY-MM-DD-<asin>-question.mp3` を生成する（発音ルール適用）。`narrationSegments` は [hook, point1..N, caution?, question, closing]。テンプレートは締め幕冒頭に「コメントで教えてね」＋質問を表示してからCTAカードを出す。評価項目は Comments の初発生（Follows・Profile Visits も併記）。2026-12-28の反省会で主評価（Comments初発生）未達のため試験終了とし、2026-12-29以降は入れない（継続しない）。週次（ベスト／ワースト）は固定締め音声のため対象外
 
+### 5.2.2 複数比較・対決形式（`CompareTalkReel`、2026-12-29追加）
+
+単体紹介だけでは「保存」「シェア」が起きにくく、プロフィール上の比較ブランドともズレやすいため、**Amazon商品画像ゼロ・ポち単独**で **2商品対決（VS）または3商品比較** を行えるテンプレートを追加した。
+
+- コンポジション: `CompareTalkReel`（本編 1080×1920 30fps）、`CompareTalkCover`（カバー静止画）、`SafeZoneCompareTalk`（QA静止画）
+- 共通厳守事項:
+  - セリフ内・ポップアップ内に価格／価格帯を入れない（参考価格はカード・キャプションのみ）
+  - マイナス評価／注意点ターン（`tone: "caution"`）でも明るいトーンを維持
+  - 音声検品は既存 `scripts/check-audio.mjs --props <props.json>` が `dialogue[].audio` をそのまま検証可能
+- 画面構成:
+  - 冒頭約2秒は `coverIntro`（既定 `true`）で `CompareTalkCover` がパーツごとにアニメーション組み上がり→比較ステージへクロスフェード
+  - **Instagram 3:4 プロフィールグリッド安全域（`y=240..1680`）準拠**: カバーの重要要素（バッジ・カテゴリ名・見出し・各商品カード・スコア・価格・ポち・保存訴求）はすべて `y=240..1680` 内に収め、グリッド一覧で見切れない
+  - `dialogue[i].focus`: `"all"`（全商品比較ボード）／`item.id`（該当商品フォーカス＋強調パネル）／`"verdict"`（最終比較まとめ・紙吹雪演出）
+- 推奨サンプル: `sample/props-compare-talk.json`
+- 描画コマンド:
+  ```sh
+  node scripts/render.mjs --comp CompareTalkReel --props <props-compare.json> --out <compare.mp4>
+  node scripts/render.mjs --comp CompareTalkCover --props <props-compare.json> --out <compare-cover.png>
+  ```
+
 ### 5.3 週間ベスト／ワースト
 
 - 冒頭は一覧フレーム（全商品のイラスト＋順位＋スコア）が0フレーム目から読めるフックで、カバー画像と兼用
@@ -288,6 +308,8 @@
 ```sh
 node scripts/render.mjs --comp DailyTalkReel --props <props-talk.json> --out <daily-talk.mp4>
 node scripts/render.mjs --comp DailyTalkCover --props <props-talk.json> --out <daily-talk-cover.png>
+node scripts/render.mjs --comp CompareTalkReel --props <props-compare.json> --out <compare-talk.mp4>
+node scripts/render.mjs --comp CompareTalkCover --props <props-compare.json> --out <compare-talk-cover.png>
 node scripts/render.mjs --comp DailyReel --props <props.json> --out <daily-reel.mp4>
 node scripts/render.mjs --comp DailyCover --props <props.json> --out <daily-cover.png>
 node scripts/render.mjs --comp WeeklyReel --props <props.json> --out <weekly-reel.mp4>

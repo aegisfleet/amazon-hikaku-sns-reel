@@ -42,6 +42,8 @@ const STILL_COMPS = new Set([
   'SafeZoneDailyTalkHook',
   'SafeZoneDailyTalkDialogue',
   'SafeZoneDailyTalkScore',
+  'CompareTalkCover',
+  'SafeZoneCompareTalk',
 ]);
 const DAILY_TALK_COMPS = new Set([
   'DailyTalkReel',
@@ -49,6 +51,11 @@ const DAILY_TALK_COMPS = new Set([
   'SafeZoneDailyTalkHook',
   'SafeZoneDailyTalkDialogue',
   'SafeZoneDailyTalkScore',
+]);
+const COMPARE_TALK_COMPS = new Set([
+  'CompareTalkReel',
+  'CompareTalkCover',
+  'SafeZoneCompareTalk',
 ]);
 const DAILY_COMPS = new Set([
   'DailyReel',
@@ -82,7 +89,7 @@ const previewMode = hasFlag('preview');
 
 if (!comp || !outPath || (!propsPath && comp !== 'SafeZoneClosing')) {
   console.error(
-    'Usage: node scripts/render.mjs --comp DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneDailyHook|SafeZoneDailyCaution|SafeZoneWeekly|SafeZoneWeeklyHook|SafeZoneClosing --props <props.json> --out <out.mp4|out.png> [--max-seconds 60] [--warn-seconds 40] [--allow-over-budget] [--preview]',
+    'Usage: node scripts/render.mjs --comp DailyTalkReel|CompareTalkReel|CompareTalkCover|DailyReel|WeeklyReel|DailyCover|WeeklyCover|SafeZoneDaily|SafeZoneDailyHook|SafeZoneDailyCaution|SafeZoneWeekly|SafeZoneWeeklyHook|SafeZoneClosing --props <props.json> --out <out.mp4|out.png> [--max-seconds 60] [--warn-seconds 40] [--allow-over-budget] [--preview]',
   );
   process.exit(1);
 }
@@ -218,6 +225,55 @@ const validateProps = () => {
     }
     if (!Array.isArray(props.dialogue) || props.dialogue.length === 0) {
       errors.push('props.dialogue: required non-empty array of TalkTurn objects');
+    } else {
+      props.dialogue.forEach((t, i) => {
+        if (!t || (t.speaker !== 'pochi' && t.speaker !== 'listener')) {
+          errors.push(`props.dialogue[${i}].speaker: must be "pochi" or "listener"`);
+        }
+        if (!t || typeof t.text !== 'string' || t.text.trim().length === 0) {
+          errors.push(`props.dialogue[${i}].text: required non-empty string`);
+        }
+        if (t?.audio && !resolveAssetFile(t.audio)) {
+          errors.push(`props.dialogue[${i}].audio: audio file not found ("${t.audio}")`);
+        }
+      });
+    }
+    if (props.ctaAudio && !resolveAssetFile(props.ctaAudio)) {
+      errors.push(`props.ctaAudio: audio file not found ("${props.ctaAudio}")`);
+    }
+  } else if (COMPARE_TALK_COMPS.has(comp)) {
+    for (const key of ['category', 'headline']) {
+      if (typeof props[key] !== 'string' || props[key].trim().length === 0) {
+        errors.push(`props.${key}: required non-empty string`);
+      }
+    }
+    if (!Array.isArray(props.items) || props.items.length < 2 || props.items.length > 3) {
+      errors.push('props.items: required array of 2 or 3 CompareItem objects');
+    } else {
+      const seenIds = new Set();
+      props.items.forEach((it, i) => {
+        if (!it || typeof it.id !== 'string' || it.id.trim().length === 0) {
+          errors.push(`props.items[${i}].id: required non-empty string`);
+        } else if (seenIds.has(it.id)) {
+          errors.push(`props.items[${i}].id: duplicate id "${it.id}"`);
+        } else {
+          seenIds.add(it.id);
+        }
+        for (const k of ['name1', 'price', 'point']) {
+          if (!it || typeof it[k] !== 'string' || it[k].trim().length === 0) {
+            errors.push(`props.items[${i}].${k}: required non-empty string`);
+          }
+        }
+        if (typeof it?.score !== 'number' || !Number.isFinite(it.score) || it.score < 0 || it.score > 100) {
+          errors.push(`props.items[${i}].score: must be a number in 0..100 (got ${it?.score})`);
+        }
+        if (typeof it?.price === 'string' && !PRICE_RE.test(it.price.trim())) {
+          errors.push(`props.items[${i}].price: must be comma-formatted digits only (got "${it.price}")`);
+        }
+      });
+    }
+    if (!Array.isArray(props.dialogue) || props.dialogue.length === 0) {
+      errors.push('props.dialogue: required non-empty array of CompareTalkTurn objects');
     } else {
       props.dialogue.forEach((t, i) => {
         if (!t || (t.speaker !== 'pochi' && t.speaker !== 'listener')) {
@@ -431,7 +487,7 @@ if (DAILY_TALK_COMPS.has(comp) && props.siteUrl && !props.siteHtmlPath) {
   console.log(`Sanitized site page staged (zero Amazon images): ${props.siteHtmlPath}`);
 }
 
-if (DAILY_TALK_COMPS.has(comp) && Array.isArray(props.dialogue)) {
+if ((DAILY_TALK_COMPS.has(comp) || COMPARE_TALK_COMPS.has(comp)) && Array.isArray(props.dialogue)) {
   const FPS = 30;
   let totalFrames = 0;
   for (let i = 0; i < props.dialogue.length; i++) {

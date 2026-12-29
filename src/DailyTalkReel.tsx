@@ -1227,7 +1227,7 @@ export const DailyTalkReel: React.FC<DailyTalkReelProps> = (props) => {
  * Amazon image) and a one-line keyword in the centre-upper area so the tile
  * is identifiable at grid size (~360px wide, view count overlaid bottom-left).
  */
-const CoverCategoryIcon: React.FC<{
+export const CoverCategoryIcon: React.FC<{
   icon: NonNullable<DailyTalkReelProps['coverIcon']>;
   size: number;
   stroke: string;
@@ -1451,7 +1451,7 @@ const coverNameFontSize = (line: string): number => {
   return 56;
 };
 
-const COVER_ACCENT_BY_ICON: Record<string, string> = {
+export const COVER_ACCENT_BY_ICON: Record<string, string> = {
   jacket: '#0E7C7B',
   earbuds: '#5B4BC4',
   bottle: '#1479A8',
@@ -1570,14 +1570,14 @@ const DailyTalkCoverVariant: React.FC<{
   );
 
   const lowerRow = (
-    <div style={{position: 'absolute', left: 44, right: 44, top: 1200, height: 470}}>
+    <div style={{position: 'absolute', left: 44, right: 44, top: 1184, height: 460}}>
       <div
         style={{
           position: 'absolute',
           left: 0,
           top: 0,
-          width: 400,
-          height: 470,
+          width: 396,
+          height: 460,
           borderRadius: 36,
           backgroundColor: POCHI_CARD_BG,
           border: `9px solid ${NAVY}`,
@@ -1646,41 +1646,42 @@ const DailyTalkCoverVariant: React.FC<{
   if (variant === 'b') {
     return (
       <AnimatedStripeBackground>
-        {/* Full-width category colour band: category is readable at a glance */}
+        {/* Full-width category colour band: key badge & title sit below y=240
+            so nothing clips in Instagram's 3:4 profile grid crop (y=240..1680). */}
         <div
           style={{
             position: 'absolute',
             left: 0,
             right: 0,
             top: 0,
-            height: 640,
+            height: 670,
             backgroundColor: accent,
             borderBottom: `10px solid ${NAVY}`,
             fontFamily: FONT_FAMILY,
             overflow: 'hidden',
-            transform: `translateY(${(1 - prog(0, 16, 140)) * -660}px)`,
+            transform: `translateY(${(1 - prog(0, 16, 140)) * -690}px)`,
           }}
         >
           <div
             style={{
               position: 'absolute',
               right: -30,
-              top: 120,
+              top: 215,
               opacity: 0.32 * fadeIn(8),
               transform: `scale(${0.55 + 0.45 * prog(8, 10, 170)}) rotate(${(1 - prog(8, 10, 170)) * 14}deg)`,
             }}
           >
-            <CoverCategoryIcon icon={icon} size={520} stroke={WHITE} fill="rgba(255,255,255,0.18)" />
+            <CoverCategoryIcon icon={icon} size={460} stroke={WHITE} fill="rgba(255,255,255,0.18)" />
           </div>
-          <div style={{position: 'absolute', left: 56, top: 84}}>
+          <div style={{position: 'absolute', left: 56, top: 268}}>
             <div
               style={{
                 display: 'inline-block',
                 backgroundColor: RED,
                 color: WHITE,
-                fontSize: 36,
+                fontSize: 34,
                 fontWeight: 800,
-                padding: '8px 30px',
+                padding: '8px 28px',
                 borderRadius: 999,
                 border: `4px solid ${WHITE}`,
                 letterSpacing: '0.06em',
@@ -1691,11 +1692,11 @@ const DailyTalkCoverVariant: React.FC<{
             </div>
             <div
               style={{
-                marginTop: 34,
+                marginTop: 22,
                 color: WHITE,
-                fontSize: categoryLabel.length <= 6 ? 122 : categoryLabel.length <= 8 ? 100 : categoryLabel.length <= 11 ? 84 : 68,
+                fontSize: categoryLabel.length <= 6 ? 112 : categoryLabel.length <= 8 ? 94 : categoryLabel.length <= 11 ? 78 : 64,
                 fontWeight: 800,
-                lineHeight: 1.14,
+                lineHeight: 1.12,
                 textShadow: '0 6px 18px rgba(0,0,0,0.35)',
                 maxWidth: 880,
                 ...slideX(6, -140),
@@ -1711,8 +1712,8 @@ const DailyTalkCoverVariant: React.FC<{
             position: 'absolute',
             left: 44,
             right: 44,
-            top: 580,
-            height: 580,
+            top: 634,
+            height: 516,
             backgroundColor: WHITE,
             border: `9px solid ${NAVY}`,
             borderRadius: 40,
