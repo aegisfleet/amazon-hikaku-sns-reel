@@ -28,8 +28,8 @@ const tokenizeHook = (text: string) => {
   const regex = /(\*\*[^*]+\*\*|[？?])/g;
   const tokens: {text: string; kind: 'em' | 'q' | 'plain'}[] = [];
   let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(text)) !== null) {
+  let match: RegExpExecArray | null = regex.exec(text);
+  while (match !== null) {
     if (match.index > lastIndex) {
       tokens.push({text: text.slice(lastIndex, match.index), kind: 'plain'});
     }
@@ -40,6 +40,7 @@ const tokenizeHook = (text: string) => {
       tokens.push({text: val, kind: 'q'});
     }
     lastIndex = match.index + val.length;
+    match = regex.exec(text);
   }
   if (lastIndex < text.length) {
     tokens.push({text: text.slice(lastIndex), kind: 'plain'});

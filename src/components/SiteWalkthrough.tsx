@@ -293,6 +293,7 @@ export const SiteWalkthroughStage: React.FC<{
     interpolate(scrollSpring, [0, 1], [turnScroll.startY, turnScroll.targetY]) + readingDrift;
 
   useEffect(() => {
+    if (!iframeReady) return;
     const win = iframeRef.current?.contentWindow;
     if (win) {
       win.scrollTo(0, Math.round(currentScrollY));
